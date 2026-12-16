@@ -5,3 +5,6 @@ html:has(body[data-goldy-chrome-state=ready]),body[data-goldy-chrome-state=ready
 body[data-goldy-chrome-state=ready] section,body[data-goldy-chrome-state=ready] button:not([data-route]),body[data-goldy-chrome-state=ready] input,body[data-goldy-chrome-state=ready] textarea,body[data-goldy-chrome-state=ready] dialog{border-color:var(--ga-edge,#e8dbc1)}
 body[data-goldy-chrome-state=ready] button.active{background:var(--ga-selected,var(--ga-light,#f2e1b2));color:var(--ga-ink,#77551c)}
 dialog #dialogBody{position:relative;padding-top:8px}dialog .dialog-close{position:absolute;right:0;top:0;border:0;background:transparent;color:#b43237;font-size:24px;line-height:1;padding:0 8px}dialog h2{padding-right:40px}#accounts .row{flex-wrap:wrap}
+
+/* The central release footer is authoritative; keep the local fallback only when it is absent. */
+body:has(#goldy-release-version) #version{display:none}
