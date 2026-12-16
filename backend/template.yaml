@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Goldy Mail candidate - no live mailbox, no persistent resources
+Parameters:
+  IdentityIssuer:
+    Type: String
+    AllowedPattern: 'https://[^ ]+'
+  IdentityAudience:
+    Type: String
+    MinLength: 1
+  AdminSubject:
+    Type: String
+    Default: ''
+    NoEcho: true
+Resources:
+  MailApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        Authorizers:
+          GoldyJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Ref IdentityIssuer
+              audience:
+                - !Ref IdentityAudience
+        DefaultAuthorizer: GoldyJwt
+  MailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.13
+      Handler: app.handler
+      CodeUri: .
+      MemorySize: 128
+      Timeout: 20
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          GOLDY_ISSUER: !Ref IdentityIssuer
+          GOLDY_AUDIENCE: !Ref IdentityAudience
+          GOLDY_ADMIN_SUB: !Ref AdminSubject
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MailApi
+            Path: /health
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        Me:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MailApi
+            Path: /v1/me
+            Method: GET
+        Providers:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MailApi
+            Path: /v1/providers
+            Method: GET
+Outputs:
+  ApiEndpoint:
+    Value: !Sub 'https://${MailApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
