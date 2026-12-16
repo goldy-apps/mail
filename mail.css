@@ -3,7 +3,7 @@
 body{margin:0}
 :where(#app,#dialog,#previewHeader),:where(#app > section,#dialog,#previewHeader) *{box-sizing:border-box}
 :where(#app,#dialog,#previewHeader){font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
-#app{max-width:780px;margin:auto;padding:10px 14px calc(var(--goldy-nav-space,75px) + 15px)}
+#app{max-width:780px;margin:auto;padding:10px 14px calc(var(--goldy-nav-space,var(--goldy-nav-height,0px)) + 15px)}
 #app>section{margin:12px 0;padding:13px;border:1px solid #e8dbc1;border-radius:16px;background:#ffffffc9}
 :where(#app>section,#dialog) h2{font-size:15px;margin:0 0 8px;color:var(--goldy-deep)}
 :where(#app>section,#dialog) p{margin:8px 0;overflow-wrap:anywhere}
@@ -24,10 +24,6 @@ body{margin:0}
 #previewNotice{font-size:11px;color:#82745a;flex:1}
 #status:empty{display:none}
 #status{padding:8px 12px;border:1px solid #e8dbc1;border-radius:10px;background:#fffdf7}
-body:not([data-goldy-chrome-state=ready]) #nav{box-sizing:border-box;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,780px);display:flex;justify-content:space-around;padding:0 12px 5px;background:var(--goldy-shell-theme-light)}
-body:not([data-goldy-chrome-state=ready]) #nav button{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;border:0;background:none;font-size:12px;padding:0 8px;min-height:44px}
-body:not([data-goldy-chrome-state=ready]) #nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.6}
-body:not([data-goldy-chrome-state=ready]) #nav button[aria-current=page]{color:var(--ga-ink,#9c742a)}
 body[data-goldy-chrome-state=ready] #previewHeader{display:none}
 #app .mail-row{display:flex;align-items:center;gap:5px;border-bottom:1px solid #eee5d4;padding:6px 0}
 #app button.mail-open{flex:1;text-align:left;white-space:normal;overflow-wrap:anywhere;border:0;padding:7px}
