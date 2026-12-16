@@ -25,6 +25,6 @@ document.addEventListener('goldy:chrome-ready',()=>{
  new MutationObserver(removeNotice).observe(panel,{childList:true,subtree:true});
 },{once:true});
 const s=document.createElement('script');s.src='/english/shared/chrome/current/goldy-loader.js';
-Object.assign(s.dataset,{accountMode:'enabled',app:'mail',brand:'Goldy Magic Mail',brandZh:'金耀魔法邮箱',logo:'goldy-mail-logo.png?v=20261216-2209',installLogo:'goldy-mail-icon-180.png?v=20261216-2209',installNameZh:'金耀邮箱',installNameEn:'Goldy Mail',manifestZh:'manifest.webmanifest?v=20261216-2209',manifestEn:'manifest-en.webmanifest?v=20261216-2209',url:'https://goldy-apps.github.io/mail/',theme:'gold',defaultTheme:'gold',themeKey:'goldy.mail.theme',languageKey:'goldy.mail.interface-language',guideDoneKey:'goldy.mail.guide',version:'20261216-2209',contentRoot:'#app',modalTargets:'header,#app,#nav'});
+Object.assign(s.dataset,{accountMode:'enabled',app:'mail',brand:'Goldy Magic Mail',brandZh:'金耀魔法邮箱',logo:'goldy-mail-logo.png?v=20261216-2232',installLogo:'goldy-mail-icon-180.png?v=20261216-2232',installNameZh:'金耀邮箱',installNameEn:'Goldy Mail',manifestZh:'manifest.webmanifest?v=20261216-2232',manifestEn:'manifest-en.webmanifest?v=20261216-2232',url:'https://goldy-apps.github.io/mail/',theme:'gold',defaultTheme:'gold',themeKey:'goldy.mail.theme',languageKey:'goldy.mail.interface-language',guideDoneKey:'goldy.mail.guide',version:'20261216-2232',contentRoot:'#app',modalTargets:'header,#app,#nav'});
 document.head.append(s);
 })();
