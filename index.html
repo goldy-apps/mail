@@ -3,14 +3,27 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>Goldy Magic Mail</title><meta property="og:title" content="Goldy Magic Mail"><meta name="apple-mobile-web-app-title" content="Goldy Mail"><meta name="application-name" content="Goldy Mail">
-<link rel="stylesheet" href="mail.css?v=20261220-0036"><link rel="manifest" href="manifest-en.webmanifest?v=20261220-0036"><link rel="icon" href="goldy-mail-brand-20261220-0036-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-0036-180.png" sizes="180x180">
-<script defer src="mail.js?v=20261220-0036"></script><script defer src="shared-adapter.js?v=20261220-0036"></script>
+<link rel="stylesheet" href="mail.css?v=20261220-1040"><link rel="manifest" href="manifest-en.webmanifest?v=20261220-1040"><link rel="icon" href="goldy-mail-brand-20261220-1040-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-1040-180.png" sizes="180x180">
+<script defer src="mail.js?v=20261220-1040"></script><script defer src="shared-adapter.js?v=20261220-1040"></script>
 </head>
 <body data-goldy-common-shell data-goldy-chrome-follow data-title-zh="金耀魔法邮箱" data-title-en="Goldy Magic Mail">
 <header><div data-goldy-header-anchor></div><div id="previewHeader" hidden aria-hidden="true"><button id="language" type="button" tabindex="-1" hidden>English</button></div></header>
 <main id="app">
 <div id="status" role="status" class="mail-background-status" aria-live="polite" hidden></div>
 <section id="accounts" hidden aria-hidden="true"><div class="account-line"><strong data-t="accounts">我的邮箱</strong><span id="accountState" role="status">Gmail 待接入。请勿输入私人邮件。</span><button id="connect" data-t="connect" disabled>绑定邮箱</button><button id="disconnect" data-t="disconnect" hidden>断开</button><button id="refresh" data-t="refresh" disabled>刷新</button></div><details id="config" hidden><summary data-t="config">Gmail 授权设置</summary><label for="clientId">OAuth Client ID</label><input id="clientId" autocomplete="off" placeholder="…apps.googleusercontent.com"><p data-t="configNote">仅填写 Google Cloud 的网页客户端 ID，不要填写密码或密钥。需先启用 Gmail API 并配置授权来源。</p><button id="saveConfig" data-t="save">保存</button></details><p class="muted" data-t="pending">Outlook、QQ 邮箱：待接入，当前不能连接。</p></section>
+<section id="bindMailboxPage" class="bind-mailbox-page" hidden aria-label="绑定邮箱">
+  <div class="bind-hero">
+    <svg class="bind-envelope" viewBox="0 0 120 100" role="img" aria-label="邮箱"><rect x="13" y="20" width="94" height="65" rx="12" fill="#F4E8CF" stroke="#B68B43" stroke-width="2"/><path d="M15 25 L60 58 L105 25 M15 79 L44 51 M105 79 L76 51" fill="none" stroke="#B68B43" stroke-width="2"/><circle cx="99" cy="79" r="17" fill="#B68B43" stroke="#fff" stroke-width="3"/><path d="M92 79 H106 M99 72 V86" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <h2 data-t="bindTitle">绑定邮箱</h2><p data-t="bindIntro">绑定你的邮箱，开启邮件收发与管理功能。</p>
+  </div>
+  <div class="bind-options">
+    <button type="button" class="bind-option" id="bindGmail"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 38V12L14 19V38Z" fill="#4285F4"/><path d="M34 38V19L43 12V38Z" fill="#34A853"/><path d="M5 12L10 8L24 19L38 8L43 12L34 19L24 27L14 19Z" fill="#EA4335"/><path d="M5 12L14 19V10L10 7Z" fill="#C5221F"/><path d="M34 10V19L43 12L38 7Z" fill="#FBBC04"/></svg><span><strong data-t="gmailTitle">Gmail 邮箱</strong><small data-t="gmailInfo">使用 Google 账号授权绑定</small></span><span class="bind-chevron">›</span></button>
+    <button type="button" class="bind-option" id="bindOutlook"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="33" height="32" rx="4" fill="#0078D4"/><rect x="3" y="13" width="25" height="24" rx="2" fill="#106EBE"/><text x="15.5" y="30" fill="white" font-size="17" text-anchor="middle" font-weight="700">O</text></svg><span><strong data-t="outlookTitle">Outlook 邮箱</strong><small data-t="outlookInfo">使用 Microsoft 账号授权绑定</small></span><span class="bind-chevron">›</span></button>
+    <button type="button" class="bind-option" id="bindOther"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="11" width="36" height="27" rx="4" fill="none" stroke="#B68B43" stroke-width="3"/><path d="M7 15 24 27 41 15" stroke="#B68B43" stroke-width="3" fill="none"/></svg><span><strong data-t="otherTitle">其他邮箱</strong><small data-t="otherInfo">手动配置邮箱账户</small></span><span class="bind-chevron">›</span></button>
+  </div><p class="bind-security">♧ <span data-t="bindSecurity">安全授权 · 独立账户 · 隐私保护</span></p>
+  <details id="bindGmailConfig" class="bind-gmail-config" hidden><summary data-t="gmailSetup">Gmail 授权配置</summary><label for="bindClientId">Google OAuth Client ID</label><input id="bindClientId" autocomplete="off" placeholder="…apps.googleusercontent.com"><p data-t="configNote">仅填写 Google Cloud 的网页客户端 ID，不要填写密码或密钥。需先启用 Gmail API 并配置授权来源。</p><button id="bindSaveConfig" type="button" data-t="save">保存</button></details>
+  <p id="bindHint" role="status" aria-live="polite"></p>
+</section>
 <section id="mailWorkspace">
 <div class="tools album-tools mail-toolbar">
 <button type="button" id="searchToggle" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="drive-tool-label" data-t="searchTool">搜索</span></button>
