@@ -517,3 +517,10 @@ body[data-goldy-chrome-state=ready] #version{display:none!important}
 #nav button{min-width:0;width:100%;font-size:clamp(10px,2.7vw,12px);padding:5px 1px}
 #nav button span{white-space:nowrap}
 #app #mailWorkspace[hidden],#app #attachmentWorkspace[hidden]{display:none!important}
+
+/* 20261219-2305: permanently remove duplicate legacy header and account status row.
+   Keep hidden DOM hooks for existing mail.js; visible chrome comes from Goldy shared shell. */
+html body #previewHeader,
+html body #app > #accounts,
+html body #app > #status.mail-background-status {display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+html body > header > #previewHeader {display:none!important}
