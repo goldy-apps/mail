@@ -501,3 +501,19 @@ body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorit
 #nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 body[data-goldy-chrome-state=ready] #version{display:none!important}
 #previewNotice{display:none!important}
+
+/* Mail-only corrections: copied Drive grid requires display:grid. */
+#app .album-tools.mail-toolbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0;width:100%}
+#app .mail-toolbar>.tool-button{display:grid!important;grid-template-rows:20px auto;justify-items:center;align-content:center;min-width:0;min-height:45px;width:100%;padding:3px 1px!important;background:transparent}
+#app .mail-toolbar>.tool-button svg{display:block;width:20px;height:20px}
+#app .mail-toolbar>.tool-button span{display:block;max-width:100%;font-size:clamp(10px,2.7vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .mail-row{display:flex;align-items:center;gap:3px;min-width:0;border-bottom:1px solid var(--gh-border,var(--line));padding:4px 0}
+#app .mail-row>.mail-open{display:grid;gap:3px;flex:1;min-width:0;text-align:left;border:0;background:transparent;min-height:45px;padding:5px 4px;overflow-wrap:anywhere}
+#app .mail-row>.mail-open small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .mail-row>.star,#app .mail-row>.heart{flex:0 0 31px;width:31px;min-height:35px;padding:0;border:0;background:transparent;font-size:19px;color:var(--gh-ink,var(--gold))}
+#app .sort-bar{width:100%;min-width:0}
+#app .sort-bar button{font-size:clamp(9px,2.6vw,12px);overflow:hidden;text-overflow:ellipsis}
+#nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+#nav button{min-width:0;width:100%;font-size:clamp(10px,2.7vw,12px);padding:5px 1px}
+#nav button span{white-space:nowrap}
+#app #mailWorkspace[hidden],#app #attachmentWorkspace[hidden]{display:none!important}
