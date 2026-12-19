@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>Goldy Magic Mail</title><meta property="og:title" content="Goldy Magic Mail"><meta name="apple-mobile-web-app-title" content="Goldy Mail"><meta name="application-name" content="Goldy Mail">
-<link rel="stylesheet" href="mail.css?v=20261219-2305"><link rel="manifest" href="manifest-en.webmanifest?v=20261218-0107"><link rel="icon" href="goldy-mail-brand-20261218-0107-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261218-0107-180.png" sizes="180x180">
-<script defer src="mail.js?v=20261219-2305"></script><script defer src="shared-adapter.js?v=20261219-2005"></script>
+<link rel="stylesheet" href="mail.css?v=20261219-2307"><link rel="manifest" href="manifest-en.webmanifest?v=20261218-0107"><link rel="icon" href="goldy-mail-brand-20261218-0107-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261218-0107-180.png" sizes="180x180">
+<script defer src="mail.js?v=20261219-2307"></script><script defer src="shared-adapter.js?v=20261219-2307"></script>
 </head>
 <body data-goldy-common-shell data-goldy-chrome-follow data-title-zh="金耀魔法邮箱" data-title-en="Goldy Magic Mail">
 <header><div data-goldy-header-anchor></div><div id="previewHeader" hidden aria-hidden="true"><button id="language" type="button" tabindex="-1" hidden>English</button></div></header>
@@ -12,15 +12,18 @@
 <div id="status" role="status" class="mail-background-status" aria-live="polite" hidden></div>
 <section id="accounts" hidden aria-hidden="true"><div class="account-line"><strong data-t="accounts">我的邮箱</strong><span id="accountState" role="status">Gmail 待接入。请勿输入私人邮件。</span><button id="connect" data-t="connect" disabled>绑定邮箱</button><button id="disconnect" data-t="disconnect" hidden>断开</button><button id="refresh" data-t="refresh" disabled>刷新</button></div><details id="config" hidden><summary data-t="config">Gmail 授权设置</summary><label for="clientId">OAuth Client ID</label><input id="clientId" autocomplete="off" placeholder="…apps.googleusercontent.com"><p data-t="configNote">仅填写 Google Cloud 的网页客户端 ID，不要填写密码或密钥。需先启用 Gmail API 并配置授权来源。</p><button id="saveConfig" data-t="save">保存</button></details><p class="muted" data-t="pending">Outlook、QQ 邮箱：待接入，当前不能连接。</p></section>
 <section id="mailWorkspace">
-<div class="album-tools mail-toolbar">
-<button id="searchToggle" class="tool-button"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 5 5"/></svg><span data-t="searchTool">搜索</span></button>
-<button id="newFolder" class="tool-button"><svg viewBox="0 0 24 24"><path d="M4 6h7l2 3h7v10H4z"/><path d="M12 12v6m-3-3h6"/></svg><span data-t="newFolderTool">新建分类</span></button>
-<button id="quickOrganize" class="tool-button"><svg viewBox="0 0 24 24"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg><span data-t="quickOrganize">极速整理</span></button>
-<button id="autoOrganize" class="tool-button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5"/><path d="m18 3 1 4-4-1"/><path d="M20 12a8 8 0 0 1-14 5"/><path d="m6 21-1-4 4 1"/></svg><span data-t="autoOrganize">自动整理</span></button>
+<div class="tools album-tools mail-toolbar">
+<button type="button" id="searchToggle" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="drive-tool-label" data-t="searchTool">搜索</span></button>
+<button type="button" id="newFolder" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/></svg><span class="drive-tool-label" data-t="newFolderTool">新建分类</span></button>
+<button type="button" id="quickOrganize" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/></svg><span class="drive-tool-label" data-t="quickOrganize">极速整理</span></button>
+<button type="button" id="autoOrganize" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg><span class="drive-tool-label" data-t="autoOrganize">自动整理</span></button>
 </div>
 <input id="search" class="search-input" type="search" data-placeholder="search" placeholder="搜索邮件" hidden>
-<div id="sortBar" class="sort-bar"><button id="homeSort" data-t="home">‹ 首页</button><button id="sortTime" data-t="sortTime">按时间排序</button><button id="sortFolder" data-t="sortFolder">按文件夹排序</button><button id="importantFilter" data-t="star">重要</button><button id="favoriteFilter" data-t="fav">收藏</button></div>
-<div id="categoryStrip" class="album-sources category-strip"></div>
+<div class="album-filters"><div id="sortBar" class="seg">
+<button type="button" id="sortTime" class="drive-time-sort"><span data-t="sortTime">按时间</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg></button>
+<button type="button" id="sortFolder" data-t="sortFolder">按文件</button><button type="button" id="favoriteFilter" data-t="fav">收藏</button><button type="button" id="importantFilter" data-t="star">重要</button>
+</div></div>
+<div class="drive-shortcut-bar"><div id="categoryStrip" class="drive-shortcut-scroll"></div><button type="button" id="newCategoryShortcut" class="drive-shortcut drive-shortcut-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3ZM12 10v6m-3-3h6"/></svg><span class="drive-shortcut-new-label" data-t="newFolderTool">新建分类</span></button></div>
 <div class="list-head"><h2 id="listTitle"></h2><span id="count"></span></div><div id="draftBanner" hidden></div><div id="list"></div><button id="more" hidden data-t="more">加载更多</button>
 </section>
 <section id="attachmentWorkspace" hidden><div class="list-head"><h2 data-t="attachments">附件</h2><span id="attachmentCount"></span></div><div class="attachment-actions"><input id="attachmentPicker" type="file" multiple><button id="clearAttachments" data-t="clearAttachments">清空附件记录</button></div><div id="attachmentList"></div></section>

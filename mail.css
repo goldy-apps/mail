@@ -473,19 +473,6 @@ body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorit
 #app .drive-photo-sources .drive-source-icon{width:14px;height:14px;fill:none;stroke:none}
 
 
-/* Mail adapts the copied Drive master only for mail data and its four confirmed tools. */
-#app .mail-toolbar{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 4px;height:auto}
-#app .mail-toolbar .tool-button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink,var(--ink));border:0;box-shadow:none;background:transparent}
-#app .mail-toolbar .tool-button svg{width:20px;height:20px;stroke:var(--gold,var(--goldy-deep));fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;margin:0}
-#app .mail-toolbar .tool-button span{font-size:12px;line-height:1.2}
-#app .sort-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;height:30px;align-items:center;margin:0 0 4px}
-#app .sort-bar button{min-height:30px;height:30px;padding:2px 1px;border:0;background:transparent;border-radius:0;font-size:12px;white-space:nowrap;color:var(--gh-ink,var(--ink))}
-#app .sort-bar button:active,#app .sort-bar button.active{background:var(--ga-selected,#e5edf6);color:var(--gh-ink,var(--ink))}
-#app .category-strip{display:flex;gap:4px;overflow-x:auto;height:51px;margin:0 0 4px;padding:0;scrollbar-width:none}
-#app .category-strip::-webkit-scrollbar{display:none}
-#app .category-strip button{height:49px;min-height:49px;flex:0 0 auto;padding:2px 9px;border:1px solid var(--gh-border,var(--line));border-radius:6px;background:var(--ga-card,#fff);font-size:11px}
-#app .category-strip button:first-child{min-width:84px;text-align:left}
-#app .category-strip .new-category{min-width:84px;background:var(--gh-soft,#e5edf6)}
 #app #accounts{padding:3px 0!important;margin:0 0 4px;border:0;border-bottom:1px solid var(--line)!important;background:transparent}
 #app .account-line{display:flex;align-items:center;gap:5px;min-height:30px}
 #app .account-line strong{white-space:nowrap;color:var(--gh-ink,var(--ink))}
@@ -502,17 +489,10 @@ body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorit
 body[data-goldy-chrome-state=ready] #version{display:none!important}
 #previewNotice{display:none!important}
 
-/* Mail-only corrections: copied Drive grid requires display:grid. */
-#app .album-tools.mail-toolbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0;width:100%}
-#app .mail-toolbar>.tool-button{display:grid!important;grid-template-rows:20px auto;justify-items:center;align-content:center;min-width:0;min-height:45px;width:100%;padding:3px 1px!important;background:transparent}
-#app .mail-toolbar>.tool-button svg{display:block;width:20px;height:20px}
-#app .mail-toolbar>.tool-button span{display:block;max-width:100%;font-size:clamp(10px,2.7vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app .mail-row{display:flex;align-items:center;gap:3px;min-width:0;border-bottom:1px solid var(--gh-border,var(--line));padding:4px 0}
 #app .mail-row>.mail-open{display:grid;gap:3px;flex:1;min-width:0;text-align:left;border:0;background:transparent;min-height:45px;padding:5px 4px;overflow-wrap:anywhere}
 #app .mail-row>.mail-open small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app .mail-row>.star,#app .mail-row>.heart{flex:0 0 31px;width:31px;min-height:35px;padding:0;border:0;background:transparent;font-size:19px;color:var(--gh-ink,var(--gold))}
-#app .sort-bar{width:100%;min-width:0}
-#app .sort-bar button{font-size:clamp(9px,2.6vw,12px);overflow:hidden;text-overflow:ellipsis}
 #nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
 #nav button{min-width:0;width:100%;font-size:clamp(10px,2.7vw,12px);padding:5px 1px}
 #nav button span{white-space:nowrap}
@@ -524,3 +504,39 @@ html body #previewHeader,
 html body #app > #accounts,
 html body #app > #status.mail-background-status {display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
 html body > header > #previewHeader {display:none!important}
+
+/* Drive file toolbar / filter / folder rail, scoped to Mail. Source: c7ae2a88110f8450ec65fcb52e163b62349de1f6 */
+#app #mailWorkspace .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
+#app #mailWorkspace .album-filters .seg>button{font-size:12px;line-height:1.2;border:1px solid var(--gh-border);border-radius:6px;min-height:25px;height:25px;padding:0 2px;background:#fff;color:var(--gh-ink);box-shadow:none}
+#app #mailWorkspace .album-filters .seg>button.active{background:var(--ga-selected);color:var(--gh-ink);font-weight:600}
+#app #mailWorkspace .album-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 4px}
+#app #mailWorkspace .album-tools>button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink);border:0;box-shadow:none}
+#app #mailWorkspace .album-tools>button .drive-tool-icon{width:20px;height:20px}
+#app #mailWorkspace .album-tools>button .drive-tool-label{font-size:12px;line-height:1.2}
+#app #mailWorkspace .drive-shortcut-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;height:50px;margin:4px 0;align-items:stretch}
+#app #mailWorkspace .drive-shortcut-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+#app #mailWorkspace .drive-shortcut-scroll::-webkit-scrollbar{display:none}
+#app #mailWorkspace .drive-shortcut{position:relative;box-sizing:border-box;flex:0 0 calc((100% - 12px)/4);height:50px;min-height:0;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gh-border,#b6cbe5);border-radius:6px;background:var(--gh-soft,#e5edf6);color:var(--gh-ink,#42648e);box-shadow:none}
+#app #mailWorkspace .drive-shortcut-cover{position:absolute;inset:0;display:block;overflow:hidden}
+#app #mailWorkspace .drive-shortcut-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:2px;box-sizing:border-box;height:15px;padding:0 2px;background:rgba(255,255,255,.5);color:var(--gh-ink,#33568d);font-size:10.5px;line-height:1;white-space:nowrap}
+#app #mailWorkspace .drive-shortcut-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#app #mailWorkspace .drive-shortcut-count{flex:none;border-left:1px solid currentColor;padding-left:2px;font-variant-numeric:tabular-nums}
+#app #mailWorkspace .drive-shortcut-new{width:100%;flex-direction:column;font-size:10.5px;line-height:1.2}
+#app #mailWorkspace .drive-shortcut-new svg{width:23px;height:23px;margin-bottom:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#app #mailWorkspace .drive-shortcut-new-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;height:15px;background:rgba(255,255,255,.5);font-size:clamp(7px,2.6vw,10.5px);white-space:nowrap}
+#app #mailWorkspace .drive-shortcut-empty{border-style:dashed;opacity:.35}
+#app #mailWorkspace .drive-shortcut.drive-drop-target{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px}
+#app #mailWorkspace .drive-empty-cover-icon{width:32px;height:32px;stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .drive-shortcut-cover .drive-empty-cover-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23px;height:23px;margin:0}
+#app #mailWorkspace .drive-time-sort{display:flex;align-items:center;justify-content:center;gap:3px}
+#app #mailWorkspace .drive-time-sort svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .tools.album-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app #mailWorkspace .album-tools>button .drive-tool-label{font-size:inherit!important}
+#app #mailWorkspace .mail-toolbar{display:grid;min-width:0}
+#app #mailWorkspace .mail-toolbar>button{display:grid;justify-items:center;align-content:center;min-width:0;background:transparent}
+#app #mailWorkspace .mail-toolbar>button .drive-tool-icon{display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .mail-toolbar>button .drive-tool-label{margin:0;white-space:nowrap;font-size:clamp(9px,2.6vw,12px)!important}
+#app #mailWorkspace .album-filters .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#app #mailWorkspace .album-filters .seg>button{min-width:0;white-space:nowrap;font-size:clamp(9px,2.75vw,12px)}
+#app #mailWorkspace .drive-shortcut.file-folder-selected{outline:1px solid currentColor;outline-offset:-2px}
+#app #mailWorkspace #list{display:block;min-width:0}
