@@ -75,11 +75,30 @@ async function sendViaGoldy({to,subject,text}){
  const account=await window.GoldyAccount?.whenReady?.();
  const user=account?.ready?account.user:null;
  if(!user?.emailVerified)throw Error('请先登录并验证 Goldy Account');
- const idToken=await user.getIdToken();
- const response=await fetch(goldyMailApi+path,{method,headers:{Authorization:'Bearer '+idToken},cache:'no-store',credentials:'omit'});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(data.reason||data.error||('邮件服务 HTTP '+response.status));
- return data;
+ let idToken;
+ try{idToken=await user.getIdToken()}catch(e){throw Error('Goldy Account 身份令牌获取失败：'+String(e?.message||'unknown'))}
+ const safeRetry=path==='/mail/oauth/start'||path==='/mail/oauth/status';
+ const attempts=safeRetry?2:1;
+ for(let attempt=1;attempt<=attempts;attempt++){
+  let response;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),25000);
+  try{
+   response=await fetch(goldyMailApi+path,{method,headers:{Authorization:'Bearer '+idToken},cache:'no-store',credentials:'omit',signal:controller.signal});
+  }catch(err){
+   clearTimeout(timeout);
+   if(attempt<attempts){
+    say('邮件授权服务连接中断，正在重试…','Mail authorization connection interrupted; retrying…');
+    continue;
+   }
+   const detail=err?.name==='AbortError'?'请求超时':String(err?.message||'Load failed');
+   throw Error('连接 Render 邮箱后台失败（'+detail+'）。请确认网络可以访问 goldy-apps-mcp.onrender.com；这不是邮箱密码错误。');
+  }finally{clearTimeout(timeout)}
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error('邮箱后台 '+response.status+'：'+(data.reason||data.error||'服务暂不可用'));
+  return data;
+ }
+ throw Error('邮箱授权连接失败');
 }
 async function api(path){
  if(!token)throw Error('尚未绑定 Gmail');
