@@ -5,7 +5,7 @@ let state;try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch{state={}}s
 let mailProvider='gmail', qqAvailable=false, qqUid='';
 function resetQQAccess(){qqAvailable=false;qqUid='';mailProvider='gmail';if($('dialog').open)close();}
 const goldyMailApi='https://goldy-apps-mcp.onrender.com';
-const mailboxEnabled=true; const gmailClientId=()=>String(window.GoldyMailConfig?.gmailClientId||window.GOLDY_MAIL_OAUTH_CLIENT_ID||'').trim();const t=k=>I[k]?.[lang==='en'?1:0]||k;const say=(zh,en)=>{const msg=lang==='zh'?zh:en;$('status').textContent=msg;if($('bindHint'))$('bindHint').textContent=msg;if(!bindingView&&msg&&!/状态检查|读取失败|正在检查/.test(msg)){const n=el('div',msg,'mail-undo');n.setAttribute('role','status');document.body.append(n);setTimeout(()=>n.remove(),4000)}};function persist(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{say('本地保存失败，请检查储存权限。','Local save failed.');return false}}function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}function btn(txt,fn,cls){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b}function dialog(...nodes){const x=btn('×',close,'dialog-close');x.setAttribute('aria-label',t('close'));$('dialogBody').replaceChildren(x,...nodes);if(!$('dialog').open)$('dialog').showModal()}function close(){$('dialog').close()}function language(v){lang=v;state.lang=v;persist();document.documentElement.lang=v==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));$('search').placeholder=t('search');$('language').textContent=v==='zh'?'English':'简体中文'; $('bindQQ').querySelector('strong').textContent=v==='zh'?'QQ 邮箱':'QQ Mail'; $('qqBindDetail').textContent=v==='zh'?'邮箱地址与授权码':'Address and authorization code';$('version').textContent=(v==='zh'?'版本号：':'Version: ')+'Goldy Magic Mail 20261220-2210';if(detailActive)void openMail(detailActive);else render()}window.GoldyMail={language,settings(){ $('accounts').scrollIntoView({behavior:'smooth'});if(mailboxEnabled)$('config').open=true }};const mk=m=>mailProvider==='qq'?'qq|'+qqUid+'|'+profile+'|'+m.id:profile+'|'+m.id;function meta(m){return state.meta[mk(m)]||{}}function update(m,patch){state.meta[mk(m)]={...meta(m),...patch};persist();render()}
+const mailboxEnabled=true; const gmailClientId=()=>String(window.GoldyMailConfig?.gmailClientId||window.GOLDY_MAIL_OAUTH_CLIENT_ID||'').trim();const t=k=>I[k]?.[lang==='en'?1:0]||k;const say=(zh,en)=>{const msg=lang==='zh'?zh:en;$('status').textContent=msg;if($('bindHint'))$('bindHint').textContent=msg;if(!bindingView&&msg&&!/状态检查|读取失败|正在检查/.test(msg)){const n=el('div',msg,'mail-undo');n.setAttribute('role','status');document.body.append(n);setTimeout(()=>n.remove(),4000)}};function persist(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{say('本地保存失败，请检查储存权限。','Local save failed.');return false}}function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}function btn(txt,fn,cls){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b}function dialog(...nodes){const x=btn('×',close,'dialog-close');x.setAttribute('aria-label',t('close'));$('dialogBody').replaceChildren(x,...nodes);if(!$('dialog').open)$('dialog').showModal()}function close(){$('dialog').close()}function language(v){lang=v;state.lang=v;persist();document.documentElement.lang=v==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));$('search').placeholder=t('search');$('language').textContent=v==='zh'?'English':'简体中文'; $('bindQQ').querySelector('strong').textContent=v==='zh'?'QQ 邮箱':'QQ Mail'; $('qqBindDetail').textContent=v==='zh'?'邮箱地址与授权码':'Address and authorization code';$('version').textContent=(v==='zh'?'版本号：':'Version: ')+'Goldy Magic Mail 20261220-2310';if(detailActive)void openMail(detailActive);else render()}window.GoldyMail={language,settings(){ $('accounts').scrollIntoView({behavior:'smooth'});if(mailboxEnabled)$('config').open=true }};const mk=m=>mailProvider==='qq'?'qq|'+qqUid+'|'+profile+'|'+m.id:profile+'|'+m.id;function meta(m){return state.meta[mk(m)]||{}}function update(m,patch){state.meta[mk(m)]={...meta(m),...patch};persist();render()}
 const folderGlyph='<svg class="drive-empty-cover-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l3 3h8v12H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function fitShortcutLabels(){
  for(const label of $('categoryStrip').querySelectorAll('.drive-shortcut-label')){
@@ -140,15 +140,18 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
   const full=detailCache.get(cacheKey)||await api('messages/'+encodeURIComponent(m.id)+'?format=full');
   if(request!==detailVersion||stamp!==epoch||owner!==mailOwner||(await window.GoldyAccount?.whenReady?.())?.user?.uid!==owner)return;
   if(detailCache.size>=30)detailCache.delete(detailCache.keys().next().value);detailCache.set(cacheKey,full);
-  const content=full.text|| (lang==='zh'?'此邮件没有可显示的纯文本正文。':'No displayable plain text.');
-  const pre=renderMailBody(full,content);
+  const bodies=window.GoldyMailReading.bodies(full);
+  const pre=renderMailBody(bodies,bodies.text||(bodies.html?'':(lang==='zh'?'此邮件没有可显示的正文。':'No displayable message body.')));
+  const content=bodies.text||pre.innerText||pre.textContent;
   // Render only text: never execute or expose untrusted HTML or tracking resources.
   const select=el('select');const o=el('option',t('none'));o.value='';select.append(o);
   for(const f of state.folders){const opt=el('option',f.name);opt.value=f.id;select.append(opt)}
   select.value=meta(m).folder||'';select.onchange=()=>{state.meta[mk(m)]={...meta(m),folder:select.value};persist()};
+  const actions=el('div',undefined,'mail-reading-actions'),category=el('label',t('move'),'mail-reading-category'),pair=el('div',undefined,'mail-reading-pair');category.append(select);actions.append(category,pair);
   const heading=el('h2',m.subject||'(无主题)');const date=Number(m.internalDate)?new Date(Number(m.internalDate)).toLocaleString():String(full.date||'');
-  area.replaceChildren(back,heading,el('p',full.from||m.from||''),el('small',date),pre,el('label',t('move')),select,
-  ...(mailProvider==='qq'?(full.attachments||[]).map(a=>btn((a.name||t('attachments'))+' · '+Math.ceil(a.size/1024)+' KB',()=>qqDownload(m,a))):[]),
+  area.replaceChildren(back,heading,el('p',full.from||m.from||''),el('small',date),pre,actions,
+  ...(mailProvider==='qq'?(full.attachments||[]).map(a=>btn((a.name||t('attachments'))+' · '+Math.ceil(a.size/1024)+' KB',()=>qqDownload(m,a))):[]));
+  pair.append(
   btn(t('reply'),()=>compose({to:full.from||m.from||'',subject:'Re: '+m.subject})),
   btn(t('forward'),()=>compose({subject:'Fwd: '+m.subject,body:content})));
   if(full.attachments?.length&&mailProvider!=='qq'){for(const a of full.attachments)area.append(el('p',a.name+' · '+Math.ceil(a.size/1024)+' KB','muted'))}
@@ -199,7 +202,7 @@ async function connect(){
   window.location.assign(result.authorization_url);
  }catch(err){
   busy=false;render();
-  const message=String(err?.message||'未知错误');
+  const message=err?.status===503?(lang==='zh'?'Gmail 授权服务未就绪，请稍后重试。':'Gmail authorization is not configured yet.'):String(err?.message||'未知错误');
   say('绑定未完成：'+message,'Connection failed: '+message);
  }finally{bindButton?.removeAttribute('aria-busy')}
 }
@@ -417,7 +420,7 @@ $('mailGuideReplay').onclick=()=>{filter='inbox';$('nav').querySelectorAll('butt
 
 function renderMailBody(full,content){
  const html=typeof full.html==='string'&&full.html.trim()?full.html:(/^\s*(?:<!doctype html|<html[\s>]|<body[\s>]|<div[\s>]|<p[\s>])/i.test(content)?content:'');
- if(!html)return el('pre',content,'mail-detail-text');
+ if(!html)return window.GoldyMailReading.linkText(el('pre',undefined,'mail-detail-text'),content);
  // Inert template; copy text and safe formatting only. No scripts, forms, remote images, styles or automatic network requests.
  const template=el('template');template.innerHTML=html;
  const safe=el('div',undefined,'mail-detail-html'),allowed=new Set(['P','DIV','BR','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','TABLE','THEAD','TBODY','TR','TD','TH','PRE','CODE','A']);
@@ -462,9 +465,14 @@ async function translateDetail(area,heading,body,full,m,version){
   if(!title.translated&&!content.translated){
    if(title.unavailable||content.unavailable){const hint=el('small',target==='zh'?'当前翻译不可用，已保留原文。':'Translation unavailable; original preserved.','muted');heading.after(hint)}return;
   }
-  const translated=el('div',content.text,'mail-translated-body');let showOriginal=false;
-  function paint(){heading.textContent=showOriginal?originalTitle:title.text;body.hidden=!showOriginal&&content.translated;translated.hidden=showOriginal||!content.translated;control.textContent=showOriginal?(target==='zh'?'查看译文':'View translation'):(target==='zh'?'查看原文':'View original')}
-  body.after(translated);control.hidden=false;control.onclick=()=>{showOriginal=!showOriginal;paint()};paint();
+  const translated=window.GoldyMailReading.linkText(el('div',undefined,'mail-translated-body'),content.text);let mode='translated';
+  const modes=[['original','原文','Original'],['translated','译文','Translation'],['both','双语','Bilingual']];
+  const bar=el('div',undefined,'mail-reading-modes');
+  const buttons=modes.map(([id,zh,en])=>btn(target==='zh'?zh:en,()=>{mode=id;paint()}));bar.append(...buttons);
+  function paint(){heading.textContent=mode==='original'||!title.translated?originalTitle:mode==='both'?originalTitle+' / '+title.text:title.text;
+   body.hidden=mode==='translated'&&content.translated;translated.hidden=mode==='original'||!content.translated;
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(modes[i][0]===mode)))}
+  body.after(translated);control.replaceWith(bar);paint();
  }catch{if(detailVersion===version&&heading.isConnected)heading.after(el('small',target==='zh'?'翻译暂不可用，已保留原文。':'Translation unavailable; original preserved.','muted'))}
 }
 function renderMailExtrasSettings(){

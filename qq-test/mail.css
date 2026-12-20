@@ -608,3 +608,14 @@ body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .ma
 #mailDetail .mail-detail-html{overflow-wrap:anywhere;max-width:100%;min-width:0}#mailDetail .mail-detail-html table{display:block;max-width:100%;overflow:auto}#mailDetail .mail-detail-html pre{white-space:pre-wrap;overflow-wrap:anywhere}#mailDetail .mail-detail-html a{color:var(--gh-ink,var(--gold))}
 
 #mailExtrasSettings{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mail-translated-body{white-space:pre-wrap;overflow-wrap:anywhere}#mailDetail [hidden]{display:none!important}
+
+/* 2308 reading controls, scoped to this app's detail view. */
+#mailDetail .mail-reading-actions{display:grid;gap:10px;margin:12px 0}
+#mailDetail .mail-reading-category{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+#mailDetail .mail-reading-category select{min-width:0;width:100%}
+#mailDetail .mail-reading-pair,#mailDetail .mail-reading-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#mailDetail .mail-reading-modes{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
+#mailDetail .mail-reading-actions button,#mailDetail .mail-reading-modes button{min-width:0;white-space:nowrap;line-height:1.2;min-height:40px}
+#mailDetail .mail-reading-modes button[aria-pressed=true]{background:var(--ga-selected,var(--soft));color:var(--gh-ink,var(--gold))}
+#mailDetail .mail-detail-text a,#mailDetail .mail-translated-body a{color:var(--gh-ink,var(--gold));text-decoration:underline;overflow-wrap:anywhere}
+body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .mail-brand-with-address{line-height:1.28!important}
