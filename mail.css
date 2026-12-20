@@ -560,3 +560,6 @@ html body > header > #previewHeader {display:none!important}
 #app .bind-gmail-config input{box-sizing:border-box;width:100%;margin:7px 0 12px}
 #app .bind-gmail-config summary{cursor:pointer;font-weight:600}
 #app #bindHint{text-align:center;font-size:12px;color:#89672e}
+
+/* Do not display QQ Mail unless its separate authenticated endpoint is ready. */
+#app #bindQQ[hidden]{display:none!important}
