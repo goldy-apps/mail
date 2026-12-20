@@ -1,22 +1,39 @@
-/* Goldy Magic Mail — Interactive Detail UI Controller (v20261221-0115)
+/* Goldy Magic Mail — Interactive Detail UI Controller (v20261221-0819)
  * Wires the finalized detail preview shell directly to real Gmail / QQ Mail data & callbacks.
  */
 (function (root) {
   'use strict';
 
   const PALETTE_KEY = 'goldy_mail_palette';
+  const STYLE_MODE_KEY = 'goldy_mail_detail_style_mode_v1';
+  const ALPHA_KEY = 'goldy_mail_detail_alpha_v1';
+  const GRAD2_KEY = 'goldy_mail_detail_grad2_v1';
+  const BODY_MODE_KEY = 'goldy_mail_detail_body_mode_v1';
+  const FG_KEY = 'goldy_mail_detail_fg_custom_v1';
   const UTIL_ORDER_KEY = 'goldy_mail_util_order_v1';
   const UTIL_HIDDEN_KEY = 'goldy_mail_util_hidden_v1';
   const FOLDER_HIDDEN_KEY = 'goldy_mail_folder_hidden_v1';
   const FORMAT_PREFIX = 'goldy_mail_format_prefs_v2:';
 
   const GOLDY_PALETTES = [
-    { name: '金紫黑（默认）', primary: '#e2b453', secondary: '#0d0d12', accent: '#9b72f2' },
-    { name: '深海曜金', primary: '#f0c35e', secondary: '#0b1326', accent: '#5fa8ff' },
-    { name: '星夜墨紫', primary: '#b68cff', secondary: '#120d1d', accent: '#e2b453' },
-    { name: '翡翠夜蓝', primary: '#3ccf8e', secondary: '#091815', accent: '#e2b453' },
-    { name: '玫瑰金黑', primary: '#e89bb0', secondary: '#170f16', accent: '#e2b453' }
+    { name: '奶油暖金', primary: '#c98a1a', secondary: '#fcf7eb', grad2: '#e8b85a' },
+    { name: '柔和粉樱', primary: '#d65c8a', secondary: '#fff4f7', grad2: '#f3bfd2' },
+    { name: '淡紫雅白', primary: '#7b52d8', secondary: '#f6f3ff', grad2: '#cbb8f8' },
+    { name: '素净纯白', primary: '#3b5bdb', secondary: '#ffffff', grad2: '#a6bbfa' },
+    { name: '薄荷浅绿', primary: '#23996b', secondary: '#f2fbf6', grad2: '#9fe2c4' },
+    { name: '静谧深黑', primary: '#c9a24d', secondary: '#141418', grad2: '#f0dfae' }
   ];
+
+  const LIUJIN_PRESETS = [
+    { name: '香槟流金', primary: '#c5922b', secondary: '#fcf7eb', grad2: '#f6e4b5', swatch: 'linear-gradient(135deg,#c99632 0%,#fcf0cb 46%,#a8731a 78%,#f3dca0 100%)' },
+    { name: '流金珠光粉', primary: '#cc5d88', secondary: '#fff4f7', grad2: '#f8d2e1', swatch: 'linear-gradient(135deg,#d66a93 0%,#fde7ef 46%,#b84874 78%,#f5cade 100%)' },
+    { name: '流金翡翠绿', primary: '#2e9c70', secondary: '#f2fbf6', grad2: '#c5eedc', swatch: 'linear-gradient(135deg,#3aa87c 0%,#e2f7ee 46%,#217d58 80%,#bde8d5 100%)' },
+    { name: '流金薰衣草', primary: '#8e6fd4', secondary: '#f6f3ff', grad2: '#dfd5fa', swatch: 'linear-gradient(135deg,#9779dc 0%,#f2ecff 46%,#7352bd 80%,#d7cbf7 100%)' },
+    { name: '流金星海蓝', primary: '#4b82cf', secondary: '#f2f7ff', grad2: '#cfe1fa', swatch: 'linear-gradient(135deg,#568fd9 0%,#e8f2ff 46%,#3667ad 80%,#c6dbf7 100%)' },
+    { name: '流金曜石黑', primary: '#c9a24d', secondary: '#141418', grad2: '#f0dfae', swatch: 'linear-gradient(135deg,#b58932 0%,#f7e7b8 46%,#2c2720 82%,#c9a24d 100%)' }
+  ];
+
+  const FG_SWATCHES = ['#18181b', '#ffffff', '#c98a1a', '#5c3f08', '#d65c8a', '#7b52d8', '#23996b', '#3b5bdb'];
 
   const ICON_PATHS = {
     all: '<rect x="4" y="4" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/>',
@@ -31,7 +48,8 @@
     save: '<path d="M12 3v12M8 11l4 4 4-4M4 17v3h16v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     translate: '<path d="M4 6h10M9 4v2M6 6c1 4 3.5 7 6 9M12 6c-1 3.5-3 6.5-6 9M14 20l3.5-9L21 20M15.2 17h4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     attach: '<path d="M21 11.5l-9.2 9.2a5 5 0 0 1-7-7l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
-    format: '<path d="M4 6h16M4 12h10M4 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/>'
+    format: '<path d="M4 6h16M4 12h10M4 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
   };
 
   const BUILTIN_FOLDERS = [
@@ -47,6 +65,7 @@
     { id: 'save', zh: '保存', en: 'Save', icon: 'save' },
     { id: 'translate', zh: '翻译', en: 'Trans', icon: 'translate' },
     { id: 'format', zh: '格式', en: 'Format', icon: 'format' },
+    { id: 'delete', zh: '删除', en: 'Delete', icon: 'trash' },
     { id: 'cloud', zh: '网盘', en: 'Drive', icon: 'box' },
     { id: 'remind', zh: '提醒', en: 'Remind', icon: 'star' },
     { id: 'print', zh: '打印', en: 'Print', icon: 'file' }
@@ -77,22 +96,204 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
   }
 
-  function applyPalette(primary, secondary, accent) {
-    const s = document.documentElement.style;
-    if (primary) s.setProperty('--gmd-gold', primary);
-    if (secondary) s.setProperty('--gmd-bg-app', secondary);
-    if (accent) s.setProperty('--gmd-purple', accent);
-    saveJson(PALETTE_KEY, {
-      primary: primary || getComputedStyle(document.documentElement).getPropertyValue('--gmd-gold').trim() || '#e2b453',
-      secondary: secondary || getComputedStyle(document.documentElement).getPropertyValue('--gmd-bg-app').trim() || '#0d0d12',
-      accent: accent || getComputedStyle(document.documentElement).getPropertyValue('--gmd-purple').trim() || '#9b72f2'
+  function parseColorRgb(raw, fallback) {
+    const str = String(raw || '').trim();
+    const m = str.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    const h = str.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallback || [201, 138, 26];
+    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+  }
+  function relLum(rgb) {
+    const lin = rgb.map(v => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+  function contrastRatio(l1, l2) {
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function mixRgb(a, b, t) {
+    return [
+      Math.round(a[0] * t + b[0] * (1 - t)),
+      Math.round(a[1] * t + b[1] * (1 - t)),
+      Math.round(a[2] * t + b[2] * (1 - t))
+    ];
+  }
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  }
+  function getStoredStr(k, fb) {
+    try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch { return fb; }
+  }
+  function setStoredStr(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch {}
   }
 
-  // Restore saved palette early
+  function loadFgPrefs() {
+    const d = loadJson(FG_KEY, null);
+    if (d && typeof d === 'object') {
+      return {
+        enabled: !!d.enabled,
+        fontColor: d.fontColor || '#18181b',
+        iconColor: d.iconColor || '#c98a1a',
+        scope: (d.scope === 'body' || d.scope === 'all') ? d.scope : 'buttons'
+      };
+    }
+    return { enabled: false, fontColor: '#18181b', iconColor: '#c98a1a', scope: 'buttons' };
+  }
+
+  function applyFgPrefs(prefs) {
+    const rs = document.documentElement.style;
+    const shell = document.getElementById('mailDetail');
+    if (prefs && prefs.enabled) {
+      rs.setProperty('--gmd-custom-font-color', prefs.fontColor);
+      rs.setProperty('--gmd-custom-icon-color', prefs.iconColor);
+      if (prefs.scope === 'body') {
+        if (shell) shell.setAttribute('data-fg-scope', 'body');
+      } else if (prefs.scope === 'all') {
+        if (shell) shell.setAttribute('data-fg-scope', 'all');
+        rs.setProperty('--gmd-btn-text', prefs.fontColor);
+        rs.setProperty('--gmd-btn-icon', prefs.iconColor);
+      } else {
+        if (shell) shell.removeAttribute('data-fg-scope');
+        rs.setProperty('--gmd-btn-text', prefs.fontColor);
+        rs.setProperty('--gmd-btn-icon', prefs.iconColor);
+      }
+    } else {
+      if (shell) shell.removeAttribute('data-fg-scope');
+      rs.removeProperty('--gmd-custom-font-color');
+      rs.removeProperty('--gmd-custom-icon-color');
+    }
+  }
+
+  function syncDetailContrast() {
+    const fg = loadFgPrefs();
+    if (fg.enabled) {
+      applyFgPrefs(fg);
+      if (fg.scope !== 'body') return;
+    } else {
+      const shell = document.getElementById('mailDetail');
+      if (shell) shell.removeAttribute('data-fg-scope');
+    }
+    const rs = document.documentElement.style;
+    const cs = getComputedStyle(document.documentElement);
+    const pRgb = parseColorRgb(cs.getPropertyValue('--gmd-primary'), [201, 138, 26]);
+    const p2Rgb = parseColorRgb(cs.getPropertyValue('--gmd-primary-2'), [232, 184, 90]);
+    const bRgb = parseColorRgb(cs.getPropertyValue('--gmd-body-bg') || cs.getPropertyValue('--gmd-bg-app'), [252, 247, 235]);
+    const mode = getStoredStr(STYLE_MODE_KEY, 'solid');
+    const a = Math.max(0, Math.min(1, Number(getStoredStr(ALPHA_KEY, '50')) / 100));
+
+    let fillRgb = pRgb;
+    if (mode === 'gradient') fillRgb = mixRgb(pRgb, p2Rgb, 0.5);
+    else if (mode === 'liujin') fillRgb = mixRgb(mixRgb(pRgb, [255, 255, 255], 0.58), p2Rgb, 0.65);
+
+    const renderedRgb = mixRgb(fillRgb, bRgb, a);
+    const bgLum = relLum(renderedRgb);
+    const cWhite = contrastRatio(bgLum, 1.0);
+    const cDark = contrastRatio(bgLum, relLum([24, 24, 27]));
+    const cPrimary = contrastRatio(bgLum, relLum(pRgb));
+
+    const bestText = cWhite >= cDark ? '#ffffff' : '#18181b';
+    rs.setProperty('--gmd-btn-text', bestText);
+
+    let bestIcon = bestText;
+    if (cPrimary >= 3.6) {
+      bestIcon = rgbToHex(pRgb);
+    } else if (cDark > cWhite) {
+      const deepP = mixRgb(pRgb, [18, 18, 22], 0.52);
+      bestIcon = contrastRatio(bgLum, relLum(deepP)) >= 3.8 ? rgbToHex(deepP) : '#18181b';
+    } else {
+      bestIcon = '#ffffff';
+    }
+    rs.setProperty('--gmd-btn-icon', bestIcon);
+  }
+
+  function applyBodyMode(mode) {
+    const m = (mode === 'white' || mode === 'dark') ? mode : 'theme';
+    const rs = document.documentElement.style;
+    const cs = getComputedStyle(document.documentElement);
+    const bgHex = cs.getPropertyValue('--gmd-bg-app').trim() || '#fcf7eb';
+    const bgIsLight = relLum(parseColorRgb(bgHex, [252, 247, 235])) > 0.36;
+    if (m === 'white') {
+      rs.setProperty('--gmd-body-bg', '#ffffff');
+      rs.setProperty('--gmd-text', '#16161a');
+      rs.setProperty('--gmd-muted', '#555760');
+      rs.setProperty('--gmd-border-soft', 'rgba(20, 20, 24, 0.14)');
+      rs.setProperty('--gmd-accent-link', '#1d5fd6');
+    } else if (m === 'dark') {
+      rs.setProperty('--gmd-body-bg', '#121216');
+      rs.setProperty('--gmd-text', '#f5efe3');
+      rs.setProperty('--gmd-muted', '#a89f91');
+      rs.setProperty('--gmd-border-soft', 'rgba(255, 255, 255, 0.16)');
+      rs.setProperty('--gmd-accent-link', '#7cb4ff');
+    } else {
+      rs.setProperty('--gmd-body-bg', 'color-mix(in srgb, var(--gmd-bg-app) 96%, #ffffff 4%)');
+      rs.setProperty('--gmd-text', bgIsLight ? '#141418' : '#f5efe3');
+      rs.setProperty('--gmd-muted', bgIsLight ? '#5a5650' : '#a89f91');
+      rs.setProperty('--gmd-border-soft', bgIsLight ? 'rgba(20, 20, 24, 0.14)' : 'rgba(255, 255, 255, 0.16)');
+      rs.setProperty('--gmd-accent-link', bgIsLight ? '#1d5fd6' : '#7cb4ff');
+    }
+    setStoredStr(BODY_MODE_KEY, m);
+    syncDetailContrast();
+  }
+
+  function applyStyleMode(mode) {
+    const m = (mode === 'gradient' || mode === 'liujin') ? mode : 'solid';
+    const rs = document.documentElement.style;
+    if (m === 'liujin') {
+      rs.setProperty(
+        '--gmd-card-bg',
+        'linear-gradient(135deg, color-mix(in srgb, var(--gmd-primary) var(--gmd-alpha), transparent) 0%, color-mix(in srgb, #ffffff var(--gmd-alpha), transparent) 46%, color-mix(in srgb, var(--gmd-primary-2) var(--gmd-alpha), transparent) 100%)'
+      );
+    } else if (m === 'gradient') {
+      rs.setProperty(
+        '--gmd-card-bg',
+        'linear-gradient(135deg, color-mix(in srgb, var(--gmd-primary) var(--gmd-alpha), transparent), color-mix(in srgb, var(--gmd-primary-2) var(--gmd-alpha), transparent))'
+      );
+    } else {
+      rs.setProperty('--gmd-card-bg', 'color-mix(in srgb, var(--gmd-primary) var(--gmd-alpha), transparent)');
+    }
+    setStoredStr(STYLE_MODE_KEY, m);
+    syncDetailContrast();
+  }
+
+  function applyAlpha(pct) {
+    const val = Math.max(0, Math.min(100, Number(pct)));
+    document.documentElement.style.setProperty('--gmd-alpha', val + '%');
+    setStoredStr(ALPHA_KEY, String(val));
+    syncDetailContrast();
+  }
+
+  function applyPalette(primary, secondary, grad2) {
+    const rs = document.documentElement.style;
+    const cs = getComputedStyle(document.documentElement);
+    const p = primary ? rgbToHex(parseColorRgb(primary, [201, 138, 26])) : (cs.getPropertyValue('--gmd-primary').trim() || '#c98a1a');
+    const sec = secondary ? rgbToHex(parseColorRgb(secondary, [252, 247, 235])) : (cs.getPropertyValue('--gmd-bg-app').trim() || '#fcf7eb');
+    const g2 = grad2 ? rgbToHex(parseColorRgb(grad2, [232, 184, 90])) : (getStoredStr(GRAD2_KEY, '#e8b85a') || '#e8b85a');
+    rs.setProperty('--gmd-primary', p);
+    rs.setProperty('--gmd-gold', p);
+    rs.setProperty('--gmd-purple', p);
+    rs.setProperty('--gmd-gold-soft', `color-mix(in srgb, ${p} 18%, transparent)`);
+    rs.setProperty('--gmd-border', `color-mix(in srgb, ${p} 34%, transparent)`);
+    rs.setProperty('--gmd-bg-app', sec);
+    rs.setProperty('--gmd-primary-2', g2);
+    saveJson(PALETTE_KEY, { primary: p, secondary: sec, accent: p, grad2: g2 });
+    setStoredStr(GRAD2_KEY, g2);
+    applyBodyMode(getStoredStr(BODY_MODE_KEY, 'theme'));
+    applyStyleMode(getStoredStr(STYLE_MODE_KEY, 'solid'));
+  }
+
+  // Restore saved 0802 palette, style, alpha, bodyMode & fg prefs early
   const initialPal = loadJson(PALETTE_KEY, null);
+  const initG2 = getStoredStr(GRAD2_KEY, initialPal?.grad2 || '#e8b85a');
+  applyAlpha(getStoredStr(ALPHA_KEY, '50'));
   if (initialPal && initialPal.primary && initialPal.secondary) {
-    applyPalette(initialPal.primary, initialPal.secondary, initialPal.accent);
+    applyPalette(initialPal.primary, initialPal.secondary, initG2);
+  } else {
+    applyPalette('#c98a1a', '#fcf7eb', '#e8b85a');
   }
 
   function esc(str) {
@@ -522,16 +723,17 @@
       nextBtn.disabled = list.length <= 1;
     }
 
-    // Touch swipe left/right on scrollArea (avoid interfering with pinch-to-zoom)
-    let tsX = 0, tsY = 0, tsMulti = false;
+    // Touch swipe left/right on scrollArea (never fire from bars or pinch-to-zoom)
+    let tsX = 0, tsY = 0, tsMulti = false, tsBlocked = false;
     scrollArea.addEventListener('touchstart', e => {
       tsMulti = e.touches && e.touches.length > 1;
+      tsBlocked = !!(e.target && e.target.closest && e.target.closest('.gmd-top-bar,.gmd-folder-bar,.gmd-util-bar,.gmd-middle-scroll'));
       if (!e.touches || !e.touches[0]) return;
       tsX = e.touches[0].clientX;
       tsY = e.touches[0].clientY;
     }, { passive: true });
     scrollArea.addEventListener('touchend', e => {
-      if (tsMulti || !e.changedTouches || !e.changedTouches[0]) return;
+      if (tsMulti || tsBlocked || !e.changedTouches || !e.changedTouches[0]) return;
       const dx = e.changedTouches[0].clientX - tsX;
       const dy = e.changedTouches[0].clientY - tsY;
       if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -564,13 +766,12 @@
       return b;
     }
 
-    // Row 1: Sender
-    const row1 = el('div', undefined, 'gmd-meta-row');
+    // Row 1: Sender (no avatar; label left-aligned with recipient; right actions stay on name row)
+    const row1 = el('div', undefined, 'gmd-meta-row is-sender-row');
+    const r1Top = el('div', undefined, 'gmd-sender-top');
     const r1Left = el('div', undefined, 'gmd-meta-left');
-    const avatar = el('div', initialOf(sender.name), 'gmd-meta-avatar');
-    const r1Lines = el('div', undefined, 'gmd-meta-lines');
-    r1Lines.append(el('span', sender.name, 'gmd-meta-primary'), el('span', sender.email || (full.from || m.from || ''), 'gmd-meta-sub'));
-    r1Left.append(avatar, r1Lines);
+    const r1Name = el('span', L('发件人：', 'From: ') + sender.name, 'gmd-meta-primary');
+    r1Left.append(r1Name);
     const r1Actions = el('div', undefined, 'gmd-meta-actions');
     const blockBtn = miniBtn(L('拒收', 'Block'), svg('<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="1.9"/>', 13, 13), () => {
       toast(L('拒收尚未接通。', 'Sender blocking is not connected yet.'));
@@ -585,7 +786,9 @@
       toast(L('举报尚未接通。', 'Reporting is not connected yet.'));
     });
     r1Actions.append(blockBtn, adBtn, reportBtn);
-    row1.append(r1Left, r1Actions);
+    r1Top.append(r1Left, r1Actions);
+    const r1Email = el('div', sender.email || (full.from || m.from || ''), 'gmd-sender-email-line');
+    row1.append(r1Top, r1Email);
 
     // Row 2: Recipient
     const row2 = el('div', undefined, 'gmd-meta-row');
@@ -642,7 +845,17 @@
     const zoomBadge = el('button', '100%', 'gmd-body-zoom-badge is-hidden');
     zoomBadge.type = 'button';
     const zoomWrap = el('div', undefined, 'gmd-body-zoom-wrap');
-    zoomWrap.append(bodyNode);
+    const inlineAvatar = el('span', initialOf(sender.name), 'gmd-body-inline-avatar');
+    inlineAvatar.setAttribute('aria-hidden', 'true');
+    const firstBlock = bodyNode && bodyNode.querySelector ? bodyNode.querySelector('p, div, h1, h2, h3, h4') : null;
+    if (firstBlock && firstBlock.parentNode === bodyNode) {
+      firstBlock.prepend(inlineAvatar);
+      zoomWrap.append(bodyNode);
+    } else {
+      const firstRow = el('div', undefined, 'gmd-body-first-line');
+      firstRow.append(inlineAvatar, el('span', sender.name, 'gmd-meta-sub'));
+      zoomWrap.append(firstRow, bodyNode);
+    }
 
     const translatedNode = el('div', undefined, 'gmd-translated-body');
     translatedNode.hidden = true;
@@ -833,85 +1046,213 @@
       else if (id === 'translate') void runTranslation(true);
       else if (id === 'format') openFormatSheet();
       else if (id === 'remind') remindBtn.click();
+      else if (id === 'delete') openDeleteSheet();
       else if (id === 'print') { try { window.print(); } catch {} }
-      else toast(L(`已打开「${label}」（已移至常用位）`, `Opened ${label}`));
+      else toast(L(`「${label}」尚未接通。`, `${label} is not connected yet.`));
     }
 
-    // ============ 5. BOTTOM 4-BUTTON BAR ============
-    const bottomBar = el('footer', undefined, 'gmd-bottom-bar');
-    function makeBottomBtn(label, path, cls, onClick) {
-      const b = el('button', undefined, 'gmd-bottom-btn' + (cls ? ' ' + cls : ''));
-      b.type = 'button';
-      b.innerHTML = `${svg(path, 18, 18)}<span>${esc(label)}</span>`;
-      b.onclick = onClick;
-      return b;
+    function openDeleteSheet() {
+      openSheet(
+        L('删除邮件', 'Delete message'),
+        `<div style="font-size:12px;color:var(--gmd-muted);">${L('此操作将把该邮件移出当前本地视图并返回列表（不会删除云端原件）。', 'Hide this message locally and return to list (server copy untouched).')}</div>
+         <button type="button" class="gmd-sheet-btn" id="gmd-confirm-del">${L('确认移出', 'Confirm')}</button>`,
+        s => {
+          s.querySelector('#gmd-confirm-del').onclick = () => {
+            const labels = Array.isArray(m.labelIds) ? m.labelIds : (m.labelIds = []);
+            if (!labels.includes('TRASH')) labels.push('TRASH');
+            closeSheet();
+            closeDetail();
+          };
+        }
+      );
     }
-    bottomBar.append(
-      makeBottomBtn(L('回复', 'Reply'), '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 'is-primary', () => {
-        compose({ to: full.from || m.from || '', subject: 'Re: ' + subjectStr, body: buildComposeBody('') });
-      }),
-      makeBottomBtn(L('转发', 'Forward'), '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0-6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', '', () => {
-        compose({ subject: 'Fwd: ' + subjectStr, body: buildComposeBody(contentText) });
-      }),
-      makeBottomBtn(L('删除', 'Delete'), '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 'is-danger', () => {
-        openSheet(
-          L('删除邮件', 'Delete message'),
-          `<div style="font-size:12px;color:var(--gmd-muted);">${L('此操作将把该邮件移出当前本地视图并返回列表（不会删除云端原件）。', 'Hide this message locally and return to list (server copy untouched).')}</div>
-           <button type="button" class="gmd-sheet-btn" id="gmd-confirm-del">${L('确认移出', 'Confirm')}</button>`,
-          s => {
-            s.querySelector('#gmd-confirm-del').onclick = () => {
-              const labels = Array.isArray(m.labelIds) ? m.labelIds : (m.labelIds = []);
-              if (!labels.includes('TRASH')) labels.push('TRASH');
-              closeSheet();
-              closeDetail();
-            };
-          }
-        );
-      }),
-      makeBottomBtn(L('更多', 'More'), '<circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/>', '', () => {
-        openSheet(
-          L('更多操作', 'More actions'),
-          `<button type="button" class="gmd-sheet-close" id="gmd-m-move" style="padding:10px;text-align:left;">${L('移动到文件夹', 'Move to folder')}</button>
-           <button type="button" class="gmd-sheet-close" id="gmd-m-save" style="padding:10px;text-align:left;">${L('保存 / 导出（PDF / PNG / HTML）', 'Save / Export')}</button>
-           <button type="button" class="gmd-sheet-close" id="gmd-m-new" style="padding:10px;text-align:left;">${L('写新邮件', 'Compose new')}</button>
-           <button type="button" class="gmd-sheet-close" id="gmd-m-trans" style="padding:10px;text-align:left;">${L('翻译 / 原文切换', 'Translate / Original')}</button>`,
-          s => {
-            s.querySelector('#gmd-m-move').onclick = openMoveSheet;
-            s.querySelector('#gmd-m-save').onclick = openSaveSheet;
-            s.querySelector('#gmd-m-new').onclick = () => { closeSheet(); compose({ body: buildComposeBody('') }); };
-            s.querySelector('#gmd-m-trans').onclick = () => { closeSheet(); void runTranslation(true); };
-          }
-        );
-      })
-    );
 
     // ============ SHEETS ============
     function openPaletteSheet() {
-      const curP = getComputedStyle(document.documentElement).getPropertyValue('--gmd-gold').trim() || '#e2b453';
-      const curS = getComputedStyle(document.documentElement).getPropertyValue('--gmd-bg-app').trim() || '#0d0d12';
+      const cs = getComputedStyle(document.documentElement);
+      const curP = rgbToHex(parseColorRgb(cs.getPropertyValue('--gmd-primary'), [201, 138, 26]));
+      const curS = rgbToHex(parseColorRgb(cs.getPropertyValue('--gmd-bg-app'), [252, 247, 235]));
+      const curG = rgbToHex(parseColorRgb(getStoredStr(GRAD2_KEY, '#e8b85a'), [232, 184, 90]));
+      const curAlpha = Number(getStoredStr(ALPHA_KEY, '50'));
       openSheet(
-        L('Goldy Apps 色板设置', 'Goldy Apps Palette'),
-        `<div style="font-size:12px;color:var(--gmd-muted);">${L('主色调 = 邮箱主色，辅色调 = 邮箱背景：', 'Primary = accent, Secondary = background:')}</div>
-         <div class="gmd-palette-grid">
-           ${GOLDY_PALETTES.map(p => `<button type="button" class="gmd-palette-card" data-p="${p.primary}" data-s="${p.secondary}" data-a="${p.accent}"><span class="gmd-palette-swatches"><i style="background:${p.primary};"></i><i style="background:${p.secondary};"></i></span><span>${esc(p.name)}</span></button>`).join('')}
+        L('阅读页色板设置', 'Reader Palette'),
+        `<div class="gmd-style-tabs" role="tablist" aria-label="${L('色板样式', 'Palette style')}">
+           <button type="button" class="gmd-style-tab" data-sm="solid">${L('纯色', 'Solid')}</button>
+           <button type="button" class="gmd-style-tab" data-sm="gradient">${L('渐变', 'Grad')}</button>
+           <button type="button" class="gmd-style-tab" data-sm="liujin">${L('流金', 'Gold')}</button>
+           <button type="button" class="gmd-style-tab" data-sm="font">${L('字体', 'Text')}</button>
          </div>
-         <div class="gmd-picker-row">
-           <label class="gmd-picker-box"><span>${L('主色调', 'Primary')}</span><input type="color" id="gmd-pick-p" value="${esc(curP)}"></label>
-           <label class="gmd-picker-box"><span>${L('辅色调', 'Background')}</span><input type="color" id="gmd-pick-s" value="${esc(curS)}"></label>
+         <div id="gmd-style-hint" style="font-size:11px;color:var(--gmd-muted);"></div>
+         <div id="gmd-bg-section" style="display:flex;flex-direction:column;gap:8px;">
+           <div class="gmd-palette-grid" id="gmd-palette-grid"></div>
+           <div class="gmd-picker-row">
+             <label class="gmd-picker-box"><span>${L('主色调', 'Primary')}</span><input type="color" id="gmd-pick-p" value="${esc(curP)}"></label>
+             <label class="gmd-picker-box"><span>${L('辅色调', 'Bg')}</span><input type="color" id="gmd-pick-s" value="${esc(curS)}"></label>
+           </div>
+           <div id="gmd-grad-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+             <span style="font-size:12px;color:var(--gmd-muted);">${L('搭配渐变/高光色', 'Highlight color')}</span>
+             <label class="gmd-picker-box" style="padding:4px 10px;"><span>${L('渐变色', 'Grad')}</span><input type="color" id="gmd-pick-g" value="${esc(curG)}"></label>
+           </div>
+         </div>
+         <div id="gmd-fg-section" class="gmd-fg-panel" style="display:none;">
+           <div style="display:flex;justify-content:space-between;align-items:center;">
+             <span style="font-size:12px;font-weight:600;">${L('1. 字体颜色（永远不透明）', '1. Text color (opaque)')}</span>
+             <label class="gmd-picker-box" style="padding:3px 8px;"><span>${L('自定义', 'Pick')}</span><input type="color" id="gmd-pick-fg-font" value="#18181b"></label>
+           </div>
+           <div class="gmd-fg-swatch-row" id="gmd-fg-font-swatches"></div>
+           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+             <span style="font-size:12px;font-weight:600;">${L('2. 图标颜色（永远不透明）', '2. Icon color (opaque)')}</span>
+             <label class="gmd-picker-box" style="padding:3px 8px;"><span>${L('自定义', 'Pick')}</span><input type="color" id="gmd-pick-fg-icon" value="#c98a1a"></label>
+           </div>
+           <div class="gmd-fg-swatch-row" id="gmd-fg-icon-swatches"></div>
+           <div style="font-size:12px;color:var(--gmd-muted);">${L('适用范围：', 'Scope:')}</div>
+           <div class="gmd-fg-scope-row">
+             <button type="button" class="gmd-lib-toggle" data-fgscope="buttons" style="padding:6px 0;">${L('仅功能键', 'Buttons')}</button>
+             <button type="button" class="gmd-lib-toggle" data-fgscope="body" style="padding:6px 0;">${L('正文与标题', 'Body')}</button>
+             <button type="button" class="gmd-lib-toggle" data-fgscope="all" style="padding:6px 0;">${L('全部适用', 'All')}</button>
+           </div>
+           <button type="button" class="gmd-lib-toggle" id="gmd-btn-fg-reset" style="width:100%;padding:7px 0;">${L('恢复智能自动配色', 'Reset Auto Contrast')}</button>
+         </div>
+         <div style="display:flex;flex-direction:column;gap:6px;">
+           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--gmd-muted);">
+             <span>${L('按钮框内底色透明度（仅改底色）', 'Button fill opacity')}</span>
+             <strong id="gmd-alpha-val" style="color:var(--gmd-primary);font-variant-numeric:tabular-nums;">${curAlpha}%</strong>
+           </div>
+           <input type="range" id="gmd-pick-alpha" min="0" max="100" step="5" value="${curAlpha}" style="width:100%;accent-color:var(--gmd-primary);cursor:pointer;">
+         </div>
+         <div style="font-size:12px;color:var(--gmd-muted);">${L('正文阅读区底色：', 'Reading surface:')}</div>
+         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+           <button type="button" class="gmd-lib-toggle" data-bm="theme" style="padding:6px 0;">${L('跟随主题', 'Theme')}</button>
+           <button type="button" class="gmd-lib-toggle" data-bm="white" style="padding:6px 0;">${L('纯白底', 'White')}</button>
+           <button type="button" class="gmd-lib-toggle" data-bm="dark" style="padding:6px 0;">${L('深黑底', 'Dark')}</button>
          </div>`,
         s => {
+          let curSm = getStoredStr(STYLE_MODE_KEY, 'solid');
+          let activeTab = curSm;
+          let fgPrefs = loadFgPrefs();
           const pp = s.querySelector('#gmd-pick-p');
           const ps = s.querySelector('#gmd-pick-s');
-          s.querySelectorAll('.gmd-palette-card').forEach(card => {
-            card.onclick = () => {
-              applyPalette(card.dataset.p, card.dataset.s, card.dataset.a);
-              pp.value = card.dataset.p;
-              ps.value = card.dataset.s;
-              toast(L(`已应用「${card.textContent.trim()}」`, 'Palette applied'));
+          const pg = s.querySelector('#gmd-pick-g');
+          const gridEl = s.querySelector('#gmd-palette-grid');
+          const hintEl = s.querySelector('#gmd-style-hint');
+          const gradRow = s.querySelector('#gmd-grad-row');
+          const bgSection = s.querySelector('#gmd-bg-section');
+          const fgSection = s.querySelector('#gmd-fg-section');
+          const fgFontPick = s.querySelector('#gmd-pick-fg-font');
+          const fgIconPick = s.querySelector('#gmd-pick-fg-icon');
+          const fgFontSwatches = s.querySelector('#gmd-fg-font-swatches');
+          const fgIconSwatches = s.querySelector('#gmd-fg-icon-swatches');
+          const fgResetBtn = s.querySelector('#gmd-btn-fg-reset');
+
+          function syncFgUI() {
+            fgFontPick.value = fgPrefs.fontColor;
+            fgIconPick.value = fgPrefs.iconColor;
+            fgFontSwatches.innerHTML = FG_SWATCHES.map(c =>
+              `<button type="button" class="gmd-fg-swatch ${fgPrefs.enabled && fgPrefs.fontColor.toLowerCase() === c.toLowerCase() ? 'is-active' : ''}" data-fgfont="${c}" style="background:${c};" aria-label="${c}"></button>`
+            ).join('');
+            fgIconSwatches.innerHTML = FG_SWATCHES.map(c =>
+              `<button type="button" class="gmd-fg-swatch ${fgPrefs.enabled && fgPrefs.iconColor.toLowerCase() === c.toLowerCase() ? 'is-active' : ''}" data-fgicon="${c}" style="background:${c};" aria-label="${c}"></button>`
+            ).join('');
+            fgFontSwatches.querySelectorAll('[data-fgfont]').forEach(btn => {
+              btn.onclick = () => {
+                fgPrefs.enabled = true; fgPrefs.fontColor = btn.dataset.fgfont;
+                saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI();
+              };
+            });
+            fgIconSwatches.querySelectorAll('[data-fgicon]').forEach(btn => {
+              btn.onclick = () => {
+                fgPrefs.enabled = true; fgPrefs.iconColor = btn.dataset.fgicon;
+                saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI();
+              };
+            });
+            s.querySelectorAll('[data-fgscope]').forEach(btn => {
+              btn.classList.toggle('is-on', fgPrefs.scope === btn.dataset.fgscope);
+            });
+          }
+
+          fgFontPick.oninput = e => { fgPrefs.enabled = true; fgPrefs.fontColor = e.target.value; saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI(); };
+          fgIconPick.oninput = e => { fgPrefs.enabled = true; fgPrefs.iconColor = e.target.value; saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI(); };
+          s.querySelectorAll('[data-fgscope]').forEach(btn => {
+            btn.onclick = () => {
+              fgPrefs.enabled = true; fgPrefs.scope = btn.dataset.fgscope;
+              saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI();
+              toast(L('适用范围：', 'Scope: ') + btn.textContent);
             };
           });
-          pp.oninput = e => applyPalette(e.target.value, ps.value);
-          ps.oninput = e => applyPalette(pp.value, e.target.value);
+          fgResetBtn.onclick = () => {
+            fgPrefs.enabled = false; saveJson(FG_KEY, fgPrefs); syncDetailContrast(); syncFgUI();
+            toast(L('已恢复智能自动配色', 'Reset to auto contrast'));
+          };
+
+          function renderGrid() {
+            s.querySelectorAll('.gmd-style-tab').forEach(t => t.classList.toggle('is-active', t.dataset.sm === activeTab));
+            if (activeTab === 'font') {
+              bgSection.style.display = 'none';
+              fgSection.style.display = 'flex';
+              hintEl.textContent = L('手动锁定字体与图标颜色，永远 100% 不透明。', 'Manual font/icon colors stay 100% opaque.');
+              syncFgUI();
+              return;
+            }
+            bgSection.style.display = 'flex';
+            fgSection.style.display = 'none';
+            gradRow.style.display = curSm === 'solid' ? 'none' : 'flex';
+            if (curSm === 'liujin') {
+              hintEl.textContent = L('流金模式：斜向珠光金属光泽。', 'Metallic pearlescent shimmer.');
+              gridEl.innerHTML = LIUJIN_PRESETS.map(p =>
+                `<button type="button" class="gmd-palette-card" data-p="${p.primary}" data-s="${p.secondary}" data-g="${p.grad2}"><span style="width:20px;height:20px;border-radius:6px;flex-shrink:0;border:1px solid var(--gmd-border-soft);background:${p.swatch};"></span><span>${esc(p.name)}</span></button>`
+              ).join('');
+            } else if (curSm === 'gradient') {
+              hintEl.textContent = L('渐变模式：双色斜向柔光渐变。', 'Two-tone diagonal gradient.');
+              gridEl.innerHTML = GOLDY_PALETTES.map(p =>
+                `<button type="button" class="gmd-palette-card" data-p="${p.primary}" data-s="${p.secondary}" data-g="${p.grad2}"><span style="width:20px;height:20px;border-radius:6px;flex-shrink:0;border:1px solid var(--gmd-border-soft);background:linear-gradient(135deg,${p.primary},${p.grad2});"></span><span>${esc(p.name)}</span></button>`
+              ).join('');
+            } else {
+              hintEl.textContent = L('纯色模式：同色系深浅搭配，正文保持最浅底色。', 'Tone-on-tone solid palette.');
+              gridEl.innerHTML = GOLDY_PALETTES.map(p =>
+                `<button type="button" class="gmd-palette-card" data-p="${p.primary}" data-s="${p.secondary}" data-g="${p.grad2}"><span class="gmd-palette-swatches"><i style="background:${p.primary};"></i><i style="background:${p.secondary};"></i></span><span>${esc(p.name)}</span></button>`
+              ).join('');
+            }
+            gridEl.querySelectorAll('.gmd-palette-card').forEach(card => {
+              card.onclick = () => {
+                pp.value = card.dataset.p; ps.value = card.dataset.s; pg.value = card.dataset.g;
+                applyPalette(card.dataset.p, card.dataset.s, card.dataset.g);
+                applyStyleMode(curSm);
+                toast(L(`已应用「${card.textContent.trim()}」`, 'Palette applied'));
+              };
+            });
+          }
+
+          s.querySelectorAll('.gmd-style-tab').forEach(tab => {
+            tab.onclick = () => {
+              activeTab = tab.dataset.sm;
+              if (activeTab !== 'font') {
+                curSm = activeTab;
+                applyStyleMode(curSm);
+              }
+              renderGrid();
+            };
+          });
+
+          pp.oninput = e => applyPalette(e.target.value, ps.value, pg.value);
+          ps.oninput = e => applyPalette(pp.value, e.target.value, pg.value);
+          pg.oninput = e => applyPalette(pp.value, ps.value, e.target.value);
+
+          const alphaSlider = s.querySelector('#gmd-pick-alpha');
+          const alphaVal = s.querySelector('#gmd-alpha-val');
+          alphaSlider.oninput = e => {
+            alphaVal.textContent = e.target.value + '%';
+            applyAlpha(e.target.value);
+          };
+
+          const curBm = getStoredStr(BODY_MODE_KEY, 'theme');
+          s.querySelectorAll('[data-bm]').forEach(btn => {
+            btn.classList.toggle('is-on', btn.dataset.bm === curBm);
+            btn.onclick = () => {
+              applyBodyMode(btn.dataset.bm);
+              s.querySelectorAll('[data-bm]').forEach(x => x.classList.toggle('is-on', x === btn));
+            };
+          });
+          renderGrid();
         }
       );
     }
@@ -1095,11 +1436,12 @@
       );
     }
 
-    area.append(topBar, folderBar, scrollArea, utilBar, bottomBar, editBar, modalMask, toastEl);
+    area.append(scrollArea, topBar, folderBar, utilBar, editBar, modalMask, toastEl);
     renderFolders();
     renderUtils();
     updateSwipeStatus();
     applyZoom(bodyScale);
+    syncDetailContrast();
 
     // Pre-fetch translation quietly in background if available
     void runTranslation(false);
