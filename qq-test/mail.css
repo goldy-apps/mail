@@ -1,0 +1,568 @@
+:root{color-scheme:light;--gold:#9c6b20;--soft:#fff2d9;--line:#eae3d6;--ink:#29251e;--muted:#777065;--paper:#fffdfa}*{box-sizing:border-box}body{margin:0;background:#f8f6f1;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:780px;margin:auto}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);padding:10px 12px;min-height:40px}button:disabled{opacity:.45;cursor:default}button.primary{background:#a7772d;color:white;border-color:#a7772d}button.flat{border:0;background:transparent}button.danger{color:#a12e30}header{position:sticky;top:0;z-index:3;background:var(--paper);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line)}header img{width:44px;height:44px;border-radius:12px}header b{font-size:17px}header small{display:block;color:var(--gold)}header button{margin-left:auto;font-size:24px;line-height:1;border:0;background:none}main{padding:14px 14px calc(94px + env(safe-area-inset-bottom));min-height:70vh}h1{font-size:21px;margin:0 0 10px}h2{font-size:16px;margin:12px 0 8px}p{margin:6px 0}.muted,small{color:var(--muted);font-size:12px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{position:relative;background:white;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:90px;display:grid;align-content:center;gap:6px}.tile>button.open{background:none;border:0;padding:0;text-align:left;min-height:55px}.tile .remove{position:absolute;top:3px;right:3px;min-height:26px;padding:0 7px;border:0;color:#888;background:transparent;font-size:19px}.plusline{text-align:right;margin:14px 0}.plusline button{border-radius:50%;width:40px;padding:0;font-size:25px;color:var(--gold)}.seg{display:flex;background:#ede9e0;padding:3px;border-radius:12px;gap:2px;margin:10px 0}.seg button{flex:1;min-width:0;border:0;background:transparent;padding:7px;font-size:13px}.seg .active{background:white;color:var(--gold);font-weight:650;box-shadow:0 1px 4px #0001}.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0 16px}.tools button{background:none;border:0;font-size:12px;padding:6px 1px;white-space:nowrap}.tools span{display:block;font-size:22px;color:var(--gold);margin-bottom:4px}.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.photo{position:relative;aspect-ratio:1;border:0;padding:0;overflow:hidden;border-radius:8px;background:#eee8de}.photo img,.photo video{width:100%;height:100%;object-fit:cover;display:block}.photo .tag{position:absolute;bottom:3px;right:4px;background:#0008;color:white;border-radius:6px;padding:1px 5px;font-size:11px}.photo.selected{outline:3px solid var(--gold);outline-offset:-3px}.empty{text-align:center;padding:30px 12px;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:15px}.listitem{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.listitem:last-child{border:0}.listitem b{font-size:14px}.listitem button{font-size:12px;padding:7px}.cover{aspect-ratio:1;background:var(--soft);border-radius:12px;overflow:hidden;display:grid;place-items:center;font-size:30px;color:var(--gold)}.cover img{width:100%;height:100%;object-fit:cover}.albumCard{text-align:left;min-width:0;padding:6px;border:0;background:white;border-radius:12px}.albumCard b{display:block;padding:5px;overflow:hidden;text-overflow:ellipsis}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,780px);z-index:4;display:flex;justify-content:space-around;background:#fffefa;border-top:1px solid var(--line);padding:5px 5px calc(6px + env(safe-area-inset-bottom));}nav button{flex:1;border:0;background:none;color:#777;display:grid;justify-items:center;gap:2px;font-size:12px;padding:5px}nav button.active{color:var(--gold);font-weight:700}nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}dialog{width:min(94vw,510px);max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#1d1a155e}dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white;margin:6px 0}dialog img,dialog video{max-width:100%;max-height:50dvh;object-fit:contain}#toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);z-index:10;background:#25221e;color:white;border-radius:12px;padding:10px 16px;max-width:90%;display:none}.sortstage{height:49dvh;background:#ece8df;border-radius:12px;display:grid;place-items:center;overflow:hidden;touch-action:pan-y}.sortstage img,.sortstage video{width:100%;height:100%;object-fit:contain;min-height:0}.thumbs{display:flex;overflow:auto;gap:5px;margin:10px 0}.thumbs button{width:64px;height:64px;flex:none;padding:0;overflow:hidden}.thumbs img{width:100%;height:100%;object-fit:cover}.thumbs .active{outline:2px solid var(--gold);outline-offset:-2px}.sortactions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.sortactions button{font-size:12px;padding:8px 2px}.notice{color:#815b1c;background:#fff4d9;padding:10px;border-radius:10px;font-size:12px}.settings label{display:block;margin:8px 0}.settings select{margin-left:auto}.checkrow{display:flex;align-items:center;gap:10px;margin:8px 0}.wrap{overflow-wrap:anywhere}button:focus-visible{outline:2px solid #95631c;outline-offset:2px}@media(min-width:600px){.photos{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Drive upload and operation status; leave embedded Memory and quick-sort special positioning intact. */
+body:not([data-drive-library]) #toast{bottom:calc(180px + env(safe-area-inset-bottom,0px))}
+
+/* Drive host adaptation: common geometry and surface tokens; preserve business routing. */
+
+/* Preserve the four-slot toolbar, allocating enough space to both real tools on narrow phones. */
+#app .tools {grid-template-columns:repeat(4,minmax(0,1fr))}
+#app .tools button {min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;white-space:nowrap}
+#app .tools button .drive-tool-icon {display:block;width:24px;height:24px;stroke:var(--gh-ink,var(--gold));fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;margin:0}
+#app .tools button .drive-tool-label {display:block;color:inherit;font-size:inherit;line-height:1.45;margin:0;white-space:nowrap}
+/* Only UI labels, not explanatory paragraphs, names of files, or multi-line content cards. */
+:is(#app,#modal) :is(h1,h2), #app .tile .open b, #app .tools button, :is(#app,#modal) button[data-act]:not(.open):not([data-act="openitem"]):not([data-act="sortgoto"]), #nav button, #goldy-onboarding .goldy-header-languages button {white-space:nowrap;max-width:100%}
+:is(#app,#modal) :is(.seg,.sortactions)>button {min-width:0}
+:is(#app,#modal) :is(h1,h2) {min-width:0}
+[data-drive-fit] {font-size:var(--drive-fit-size)!important}
+/* The existing brand stays left and spans both right-side rows. Its font can adapt without moving the group. */
+body[data-goldy-header-app="drive"] > header #goldy-onboarding .goldy-header-brand {min-width:0;white-space:nowrap}
+#app .tile .open b {display:block;min-width:0}
+
+/* Integrate the live Goldy chrome without changing Drive's actual routes or theme. */
+body[data-goldy-chrome-follow] > header{display:block;padding:0;border:0;background:transparent;z-index:501}
+body[data-goldy-chrome-follow] > header > [data-goldy-header-anchor]{width:100%;min-width:0}
+body[data-goldy-chrome-follow] #goldy-onboarding .goldy-header-brand{--goldy-fit-title:clamp(12px,3.5vw,16px)}
+body[data-goldy-chrome-follow] #app{padding:10px 14px calc(var(--goldy-nav-space,var(--goldy-nav-height)) + 12px )}
+body[data-goldy-chrome-follow] .goldy-drive-search-row{display:flex;justify-content:flex-end;padding:4px 12px}
+body[data-drive-tab="Album"] .goldy-drive-search-row{display:none}
+body[data-goldy-chrome-follow] #searchButton{background:transparent;border:0;color:var(--gh-ink);font-size:24px;line-height:1;min-height:40px;min-width:40px}
+body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
+#goldy-release-version{display:block;box-sizing:border-box;width:100%;padding:10px 4px 8px;margin:0;text-align:center;white-space:nowrap;font-size:clamp(9px,2.8vw,12px);line-height:1.4;font-weight:400;color:var(--gh-ink);background:transparent;border:0;box-shadow:none}
+
+/* Approved compact album toolbar; only image grids respond to pinch. */
+#app .album-sources,#app .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
+#app .album-sources>button,#app .album-filters .seg>button{font-size:12px;line-height:1.2;border:1px solid var(--gh-border);border-radius:6px;min-height:25px;height:25px;padding:0 2px;background:#fff;color:var(--gh-ink);box-shadow:none}
+#app .album-sources>button{height:27px;min-height:27px}
+#app .album-sources>button.active,#app .album-filters .seg>button.active{background:var(--ga-selected);color:var(--gh-ink);font-weight:600}
+#app .album-tools{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 0 4px}
+#app .album-tools>button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink);border:0;box-shadow:none}
+#app .album-tools>button .drive-tool-icon{width:20px;height:20px}
+#app .album-tools>button .drive-tool-label{font-size:12px;line-height:1.2}
+#app .album-photo-content{touch-action:pan-y}
+#app .album-photo-content :is(.photos,.album-cover-grid){grid-template-columns:repeat(var(--drive-photo-cols,3),minmax(0,1fr));gap:2px}
+#app .album-photo-content .photo{border-radius:4px;min-height:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app .album-photo-content .photo :is(img,video){pointer-events:none}
+#app .album-photo-content h2{font-size:12px;color:var(--gh-ink);margin:7px 0 4px}
+#app .album-cover-grid .albumCard{min-width:0;padding:3px;border-radius:5px}
+#app .album-cover-grid .albumCard b{font-size:11px;white-space:normal;padding:3px}
+#app .album-cover-grid .cover{border-radius:4px}
+html body[data-goldy-chrome-follow] #app{padding-bottom:calc(var(--goldy-nav-space,var(--goldy-nav-height)) + 16px )}
+
+/* Empty album uses the real import action, preserving its existing appearance. */
+#app .drive-empty-import{display:block;width:100%;font-size:inherit;font-weight:400;white-space:normal;padding:30px 12px;border:1px dashed var(--gh-border,var(--line));border-radius:15px;color:var(--muted);background:var(--ga-card,#fff);box-shadow:none}
+#app .drive-empty-import:focus-visible{outline:2px solid var(--gh-ink);outline-offset:2px}
+
+/* Album detail only: full-width floating action row and separate favorite control. */
+html body[data-goldy-chrome-follow][data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,var(--goldy-nav-height)) + 48px )}
+#app .drive-detail-header{display:flex;align-items:center;gap:5px;margin:4px 0;color:var(--gh-ink);font-size:13px}
+#app .drive-detail-header button{min-height:26px;height:26px;padding:0 4px;font-size:11px;white-space:nowrap;border-radius:6px;background:var(--goldy-page-bg,#fff);border:1px solid var(--gh-border);color:var(--gh-ink)}
+#app .drive-detail-header .drive-detail-back{width:29px;flex:none;font-size:9px}
+#app .drive-detail-title{min-width:0;flex:1;overflow-wrap:anywhere}
+#app .drive-detail-tile{position:relative;min-width:0;aspect-ratio:1}
+#app .drive-detail-tile .photo{width:100%;height:100%;display:block}
+#app .drive-detail-heart{position:absolute;top:2px;right:2px;z-index:2;display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;min-height:0;background:transparent;color:white;box-shadow:none}
+#app .drive-detail-heart svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:none}
+#app .drive-detail-heart.is-favorite{color:var(--goldy-theme-base,var(--gh-ink))}
+#app .drive-detail-heart.is-favorite svg{fill:currentColor}
+#app .drive-detail-dock{position:fixed;bottom:var(--goldy-nav-space,var(--goldy-nav-height));left:50%;transform:translateX(-50%);z-index:499;width:min(100%,780px);height:34px;display:flex;justify-content:flex-end;align-items:flex-end;padding:0 10px 0;background:rgba(255,255,255,.7);background:var(--goldy-shell-surface,rgba(255,255,255,.7))}
+#app .drive-detail-trash{width:43px;height:34px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:#bf626a;font-size:9px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-trash svg{width:19.2px;height:19.2px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-detail-trash.drive-drop-target{outline:1px solid currentColor}
+#app .drive-detail-large{position:relative;height:clamp(160px,48dvh,650px);display:grid;place-items:center;background:var(--gh-soft,#e5edf6);border-radius:5px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+#app .drive-detail-large img,#app .drive-detail-large video{width:100%;height:100%;object-fit:contain}
+#app .drive-detail-large img{pointer-events:none}
+#app .drive-detail-view-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--gh-ink);padding:4px 0}
+#app .drive-detail-view-meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drive-detail-ghost{position:fixed;pointer-events:none;width:70px;height:70px;object-fit:contain;transform:translate(-50%,-50%);z-index:600;border-radius:4px}
+
+/* Approved local album grid and full-screen photo viewer. */
+#app .drive-detail-header[hidden],#app .drive-detail-header button[hidden]{display:none!important}
+#app .drive-detail-header{min-height:26px}
+#app .drive-detail-header .drive-detail-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .drive-select-circle svg{fill:none;stroke:white;stroke-width:1.7}
+#app .drive-select-circle.is-favorite svg{fill:var(--goldy-theme-base,var(--gh-ink));stroke:white}
+#app .drive-select-circle svg .drive-checkmark{fill:none;stroke:white;stroke-width:2}
+html body[data-goldy-chrome-follow][data-drive-album-detail="1"] #app{padding-bottom:calc(var(--goldy-nav-space,var(--goldy-nav-height)) + 64px )}
+#app .drive-detail-dock{height:51px;gap:8px}
+#app :is(.drive-detail-trash,.drive-detail-remove){width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;font-size:13.5px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-remove{color:var(--gh-ink,#33568d)}
+#app :is(.drive-detail-trash,.drive-detail-remove) svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app :is(.drive-detail-trash,.drive-detail-remove).drive-drop-target{outline:1px solid currentColor}
+html body[data-drive-full-photo="1"]{overflow:hidden;overscroll-behavior:none}
+html body[data-drive-full-photo="1"] > :is(header,#nav,.goldy-drive-search-row){display:none!important}
+html body[data-drive-full-photo="1"] #app{position:fixed!important;inset:0!important;margin:0 auto!important;max-width:780px;width:100%;height:100dvh;min-height:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)!important;z-index:502;overflow:hidden;background:var(--goldy-page-bg,#f2f6fc)}
+#app .drive-full-photo{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#app .drive-full-photo .drive-detail-large{flex:1;min-height:0;height:auto;width:100%;border-radius:0;touch-action:none}
+#app .drive-full-photo .drive-detail-large>img,#app .drive-full-photo .drive-detail-large>video{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+#app .drive-full-photo .drive-detail-view-meta{flex:none;min-height:34px;display:flex;justify-content:center;align-items:center;padding:0 8px;font-size:12px;gap:3px}
+#app .drive-rename{flex:none;min-height:30px;width:30px;height:30px;display:grid;place-items:center;border:0;background:none;box-shadow:none;color:var(--gh-ink);padding:0}
+#app .drive-rename svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-dock{position:relative;inset:auto;left:auto;transform:none;width:100%;flex:none;border-bottom:1px solid var(--gh-border)}
+html body[data-drive-full-photo="1"] #goldy-release-version{display:none!important}
+#modal .drive-rename-field{flex-wrap:nowrap;margin-bottom:10px}
+#modal .drive-rename-field input{min-width:0;flex:1}
+
+/* Confirmed homepage shortcut row: exact quick-sort slot height, 4 scrollable slots + fixed New. */
+:is(#app,#goldy-quick-sort) .drive-shortcut-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;height:50px;margin:4px 0;align-items:stretch}
+:is(#app,#goldy-quick-sort) .drive-shortcut-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+:is(#app,#goldy-quick-sort) .drive-shortcut-scroll::-webkit-scrollbar{display:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut{position:relative;box-sizing:border-box;flex:0 0 calc((100% - 12px)/4);height:50px;min-height:0;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gh-border,#b6cbe5);border-radius:6px;background:var(--gh-soft,#e5edf6);color:var(--gh-ink,#42648e);box-shadow:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover{position:absolute;inset:0;display:block;overflow:hidden}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover>img,:is(#app,#goldy-quick-sort) .drive-shortcut-cover>video{width:100%;height:100%;position:absolute;inset:0;display:block;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center;pointer-events:none}
+:is(#app,#goldy-quick-sort) .drive-shortcut-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:2px;box-sizing:border-box;height:15px;padding:0 2px;background:rgba(255,255,255,.5);color:var(--gh-ink,#33568d);font-size:10.5px;line-height:1;white-space:nowrap}
+:is(#app,#goldy-quick-sort) .drive-shortcut-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+:is(#app,#goldy-quick-sort) .drive-shortcut-count{flex:none;border-left:1px solid currentColor;padding-left:2px;font-variant-numeric:tabular-nums}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new{width:100%;flex-direction:column;font-size:10.5px;line-height:1.2}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new svg{width:23px;height:23px;margin-bottom:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+:is(#app,#goldy-quick-sort) .drive-shortcut-new-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;height:15px;background:rgba(255,255,255,.5);font-size:clamp(7px,2.6vw,10.5px);white-space:nowrap}
+:is(#app,#goldy-quick-sort) .drive-shortcut-empty{border-style:dashed;opacity:.35}
+:is(#app,#goldy-quick-sort) .drive-shortcut.drive-drop-target{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px}
+.drive-empty-cover-icon{width:32px;height:32px;stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover .drive-empty-cover-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23px;height:23px;margin:0}
+#app :is(.albumCard,.drive-shortcut,.drive-detail-tile,.drive-detail-large,.photo){-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#app :is(.albumCard,.drive-shortcut,.drive-detail-tile,.drive-detail-large,.photo) img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
+#app .drive-detail-return{width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:var(--gh-ink,#33568d);font-size:13.5px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-return svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.drive-preview-failure{display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;min-height:25px;padding:4px;color:var(--gh-ink,#6482a5);font-size:11px;text-align:center;overflow:hidden;cursor:pointer;white-space:normal}
+#app .drive-detail-large .drive-preview-failure{font-size:13px}
+#app .drive-shortcut-cover .drive-preview-failure{font-size:8px;padding-bottom:15px}
+
+/* Shared shortcut image has fixed bounds; the complete image fits inside. */
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover{position:absolute;inset:0;min-width:0;min-height:0}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover>img{width:100%;height:100%;object-fit:contain;object-position:center}
+:is(#app,#goldy-quick-sort) .drive-shortcut-cover .drive-preview-failure{font-size:8px;padding-bottom:15px}
+#goldy-quick-sort .drive-shortcut.qs-drop{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px;border-width:1px}
+#app .drive-time-sort{display:flex;align-items:center;justify-content:center;gap:3px}
+#app .drive-time-sort svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-return{order:-1;margin-right:auto}
+@media(max-height:450px){#goldy-quick-sort .drive-shortcut-bar,#goldy-quick-sort .drive-shortcut{height:42px}}
+
+/* Keep the established full-screen photo view independent of the shared nav. */
+html body[data-goldy-common-shell][data-goldy-chrome-follow][data-drive-full-photo="1"] > #nav[data-goldy-main-nav]{display:none!important}
+
+/* Import history: one 96px photo position split into a 3 by 3 mini grid. */
+#modal .drive-import-recent{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gh-border)}
+#modal .drive-import-nine{width:96px;height:96px;flex:0 0 96px;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1px;overflow:hidden;border-radius:5px;background:var(--gh-soft)}
+#modal .drive-import-cell{min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:var(--goldy-page-bg,#fff)}
+#modal .drive-import-cell img{width:100%;height:100%;object-fit:cover;display:block}
+#modal .drive-import-cell svg{width:15px;height:15px;color:var(--gh-ink);stroke:currentColor;fill:none}
+#modal .drive-import-cell .drive-preview-failure{font-size:0;padding:0;min-height:0}
+#modal .drive-import-info{flex:1;min-width:0;display:grid;gap:2px;font-size:11px;line-height:1.4}
+#modal .drive-import-info strong{font-size:13px}
+#modal .drive-import-stats{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:11px;line-height:1.5}
+#modal .drive-import-stats>span{white-space:nowrap}
+#modal .drive-import-past{padding:7px 0;border-bottom:1px solid var(--gh-border);font-size:12px}
+#modal .drive-import-actions{display:flex;gap:6px;margin-top:12px}
+#modal .drive-import-actions button{flex:1;min-width:0;white-space:normal}
+#modal .drive-import-trash-list{max-height:36dvh;overflow-y:auto}
+#modal .drive-import-trash-item{display:flex;align-items:center;gap:8px;padding:4px;border-bottom:1px solid var(--gh-border);overflow-wrap:anywhere;font-size:12px}
+#modal .drive-import-trash-preview{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:hidden}
+#modal .drive-import-trash-preview img{width:100%;height:100%;object-fit:cover}
+#modal .drive-import-trash-preview svg{width:24px;height:24px;stroke:currentColor;fill:none}
+#modal progress{width:100%;accent-color:var(--gh-ink)}
+
+/* All photos / chronological grid: keep the existing real drop row reachable. */
+html body[data-drive-pin-shortcuts="1"]:not([data-drive-full-photo="1"]) #app > .drive-shortcut-bar{
+ position:sticky;top:var(--drive-shortcut-top,0px);z-index:498;
+ background:var(--goldy-page-bg,#FAFCFF);
+}
+
+/* Full photo viewer only: retain bottom Return, add top Back and red Close. */
+#app .drive-photo-top{flex:0 0 34px;display:flex;justify-content:space-between;align-items:center;padding:0 8px;background:var(--goldy-page-bg,#FAFCFF)}
+#app .drive-photo-top button{display:grid;place-items:center;min-height:0;width:40px;height:34px;padding:0;border:0;box-shadow:none;background:transparent;color:var(--gh-ink,#33568d)}
+#app .drive-photo-top button.drive-photo-close{color:#b84e58}
+#app .drive-photo-top svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#app .drive-detail-crop{width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;border-radius:3px;background:transparent;box-shadow:none;color:var(--gh-ink,#33568d);font-size:13.5px;line-height:1.1;padding:0 0 1px;order:0}
+#app .drive-detail-crop svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-remove{order:1}
+#app .drive-full-photo .drive-detail-trash{order:2}
+@media(max-width:320px){#app .drive-full-photo .drive-detail-dock button{width:57px}}
+#modal .drive-crop-stage{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 0}
+#modal .drive-crop-surface{position:relative;display:inline-block;max-width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#modal .drive-crop-surface[hidden]{display:none}
+#modal .drive-crop-image{display:block;width:auto;height:auto;max-width:100%;max-height:46dvh;object-fit:contain;pointer-events:none}
+#modal .drive-crop-box{position:absolute;box-sizing:border-box;border:2px solid white;box-shadow:0 0 0 1px #233c60,0 0 0 2000px #0006;touch-action:none}
+#modal .drive-crop-box::before,#modal .drive-crop-box::after{content:"";position:absolute;pointer-events:none;inset:0}
+#modal .drive-crop-box::before{background:linear-gradient(to right,transparent 33%,#ffffffa0 33%,#ffffffa0 33.5%,transparent 33.5%,transparent 66%,#ffffffa0 66%,#ffffffa0 66.5%,transparent 66.5%)}
+#modal .drive-crop-box::after{background:linear-gradient(to bottom,transparent 33%,#ffffffa0 33%,#ffffffa0 33.5%,transparent 33.5%,transparent 66%,#ffffffa0 66%,#ffffffa0 66.5%,transparent 66.5%)}
+#modal .drive-crop-move{position:absolute;inset:0;cursor:move;touch-action:none;z-index:1}
+#modal button.drive-crop-handle{position:absolute;z-index:2;width:22px;height:22px;min-height:0;min-width:0;border:0;padding:0;background:transparent;border-radius:0;box-shadow:none;touch-action:none;transform:translate(-50%,-50%)}
+#modal .drive-crop-handle::after{content:"";position:absolute;inset:6px;background:#fff;border:1px solid #233c60;border-radius:2px;pointer-events:none}
+#modal .drive-crop-nw{top:0;left:0}#modal .drive-crop-n{top:0;left:50%}#modal .drive-crop-ne{top:0;left:100%}#modal .drive-crop-e{top:50%;left:100%}#modal .drive-crop-se{top:100%;left:100%}#modal .drive-crop-s{top:100%;left:50%}#modal .drive-crop-sw{top:100%;left:0}#modal .drive-crop-w{top:50%;left:0}
+#modal .drive-crop-instruction,#modal .drive-crop-size{font-size:12px;color:var(--gh-ink);text-align:center}
+#modal .drive-crop-actions{display:flex;gap:8px;margin-top:10px}
+#modal .drive-crop-actions button{flex:1;min-width:0}
+
+/* Drive backup and compact gallery; shared header source is untouched. */
+body[data-drive-tab="Local"] .goldy-drive-search-row{display:none!important}
+#app .drive-sticky-albums{margin:0}
+html body[data-drive-pin-shortcuts="1"] #app>.drive-sticky-albums{position:sticky;top:env(safe-area-inset-top,0px);z-index:502;background:var(--goldy-page-bg,#FAFCFF)}
+body[data-drive-compact="1"]>header{visibility:hidden;pointer-events:none}
+#app .drive-grid-top{display:none}
+body[data-drive-compact="1"] #app .drive-grid-top{display:flex!important;justify-content:space-between;height:32px;align-items:center}
+#app .drive-grid-top button{width:40px;height:32px;min-height:0;background:transparent;border:0;box-shadow:none;padding:0;color:var(--gh-ink)}
+#app .drive-grid-top button:last-child{color:#b84e58}
+#app .drive-grid-top svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#app .drive-photo-top,#app .drive-photo-top button{background:transparent!important;box-shadow:none!important;border:0!important}
+#app .drive-full-photo .drive-detail-large>.drive-detail-heart{right:52px}
+#app .drive-detail-share{width:64.5px;height:51px;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;border:0;background:transparent;box-shadow:none;color:var(--gh-ink,#33568d);font-size:13.5px;line-height:1.1;padding:0 0 1px}
+#app .drive-detail-share svg{width:28.8px;height:28.8px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-full-photo .drive-detail-share{order:0}
+#app .drive-full-photo .drive-detail-dock button{flex:0 1 64.5px;min-width:0}
+#app .drive-backup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 7px;margin:18px 0 20px}
+#app .drive-backup-folder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:2px;border:0;background:transparent;box-shadow:none;color:var(--gh-ink);font-size:clamp(10px,3.1vw,14px)}
+#app .drive-backup-folder svg{width:min(100%,96px);height:auto;display:block}
+#app .drive-backup-folder span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .drive-backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+#app .drive-backup-actions button{min-width:0;font-size:clamp(10px,3vw,13px);padding:8px 3px}
+#app .drive-backup-heading h2{margin:0;flex:1;text-align:center}
+#app .drive-backup-preview{display:grid;place-items:center;flex:0 0 38px;height:38px;overflow:hidden}
+#app .drive-backup-preview img,#app .drive-backup-preview video,#app .drive-backup-preview svg{width:100%;height:100%;object-fit:contain}
+#app .drive-backup-item .grow{min-width:0}
+#app .drive-backup-item button.active{color:#b88b28;background:#fff2cd}
+
+#app .drive-full-photo .drive-detail-share{order:1}
+#app .drive-full-photo .drive-detail-remove{order:2}
+#app .drive-full-photo .drive-detail-trash{order:3}
+
+
+/* 20261216-0950: compact, single-line cloud preview. Explicit dimensions override common button minimums. */
+#app .drive-bp{width:100%;min-width:0;color:var(--gh-ink,#315783)}
+#app .drive-bp-tabs{margin:0 0 14px}
+#app .drive-bp-tabs button{white-space:nowrap;font-size:clamp(11px,3.1vw,14px);min-width:0}
+#app .drive-bp-head,#app .drive-bp-row{display:flex;align-items:center;gap:5px;min-width:0}
+#app .drive-bp-head{justify-content:space-between;padding:6px 0;border-bottom:1px solid #dce1e8;white-space:nowrap;font-size:14px}
+#app .drive-bp-head small{font-size:clamp(10px,2.8vw,12px);color:#687687}
+#app .drive-bp-row{min-height:38px;padding:2px 0;border-bottom:1px solid #e1e5e9}
+#app .drive-bp-folderbtn{display:flex;align-items:center;gap:7px;flex:1;min-width:0;padding:5px 0!important;min-height:0!important;border:0!important;background:none!important;box-shadow:none!important;text-align:left;color:var(--gh-ink,#315783)}
+#app .drive-bp-folderbtn svg{width:21px;height:21px;flex:none}
+#app .drive-bp-name{flex:1;min-width:0;white-space:nowrap;font-size:clamp(11px,3.2vw,14px);overflow-x:auto;scrollbar-width:none;color:inherit}
+#app .drive-bp button.drive-bp-brand{box-sizing:border-box!important;flex:0 0 27px!important;width:27px!important;height:27px!important;min-height:0!important;min-width:0!important;max-width:27px!important;padding:3px!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;box-shadow:none!important;display:grid!important;place-items:center}
+#app .drive-bp-brand svg{display:block;width:19px!important;height:19px!important;filter:grayscale(1);opacity:.43}
+#app .drive-bp button.drive-bp-brand.is-on{border-color:#a9c9a6!important;background:#edf6ed!important}
+#app .drive-bp-brand.is-on svg{filter:none;opacity:1}
+#app .drive-bp button.drive-bp-switch{box-sizing:border-box!important;flex:0 0 35px!important;width:35px!important;height:19px!important;min-width:0!important;min-height:0!important;max-width:35px!important;padding:2px!important;border:0!important;border-radius:15px!important;background:#c0c5cc!important;display:flex!important;align-items:center;justify-content:flex-start;box-shadow:none!important;margin-left:5px}
+#app .drive-bp button.drive-bp-switch.is-on{background:#34c759!important;justify-content:flex-end}
+#app .drive-bp-switch span{width:15px!important;height:15px!important;border-radius:50%;background:white;flex:none;display:block}
+#app .drive-bp-note{font-size:11px;color:#687687;margin:9px 0}
+#app .drive-bp-detailhead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+#app .drive-bp-detailhead b{min-width:0;overflow-x:auto;white-space:nowrap}
+#app .drive-bp-detailhead button{background:none!important;border:0!important;box-shadow:none!important;padding:4px!important;min-height:0!important;font-size:12px;white-space:nowrap}
+#app .drive-bp-detailbrands{display:flex;justify-content:center;gap:10px;margin:8px 0}
+#app .drive-bp-files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app .drive-bp-file{position:relative;min-width:0;overflow:hidden;padding:0!important;border:1px solid #dce4ee;border-radius:7px;background:#fff;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#app .drive-bp-file.chosen{border-color:#507cb3!important;outline:1px solid #507cb3}
+#app .drive-bp-thumb{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;background:#e6eef8}
+#app .drive-bp-thumb img,#app .drive-bp-thumb video{width:100%;height:100%;object-fit:cover}
+#app .drive-bp-thumb>svg{width:35px;height:35px}
+#app .drive-bp-filelabel{font-size:11px;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px}
+#app .drive-bp-check{position:absolute;top:5px;right:5px;width:18px;height:18px;border:1.5px solid #fff;background:#ffffffa0;color:white;border-radius:50%;display:grid;place-items:center}
+#app .drive-bp-file.chosen .drive-bp-check{background:#507cb3}
+#app .drive-bp-transfer{display:block;width:100%;margin-top:14px}
+
+/* 20261216-1018 approved backup navigation and compact facing transfer layout. */
+:root{
+ --drive-folder-mid:color-mix(in srgb,var(--gh-ink,#315783) 38%,var(--gh-selected,#86a9dd));
+ --drive-folder-light:color-mix(in srgb,var(--gh-selected,#86a9dd) 28%,white);
+ --drive-folder-deep:color-mix(in srgb,var(--gh-ink,#315783) 72%,var(--gh-selected,#86a9dd));
+}
+#app .drive-bp-tabs{border:1px solid var(--gh-border,#bfcfe4);border-radius:7px;overflow:hidden;margin:0 0 4px;padding:0;display:block;background:transparent}
+#app .drive-bp button.drive-bp-tab{display:block!important;width:100%!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--gh-ink,#315783)}
+#app .drive-bp button.drive-bp-tab.active{background:var(--gh-selected,#e0ebf8)!important}
+#app .drive-bp-tab-art,#app .drive-bp-head-art{display:block;width:100%;height:auto}
+#app .drive-bp-tab:not(.active) .drive-bp-tab-action{opacity:.56}
+#app .drive-bp-row{height:38px;min-height:38px;max-height:38px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0;border-bottom:1px solid #e1e5e9}
+#app .drive-bp .drive-bp-folder-art{flex:0 0 26px;width:26px;height:26px;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;display:grid;place-items:center;touch-action:manipulation;-webkit-touch-callout:none}
+#app .drive-bp-folder-art svg{width:26px;height:26px;display:block;overflow:visible}
+#app .drive-bp-folderbtn{height:100%;padding:0!important;align-items:center;display:flex}
+#app .drive-bp-name{line-height:1.2;font-size:14px}
+#app .drive-bp button.drive-bp-brand{flex:0 0 24px!important;width:24px!important;height:24px!important;max-width:24px!important;padding:1px!important}
+#app .drive-bp button.drive-bp-switch{margin-left:7px}
+#app .drive-bp-switch span{display:grid;place-items:center;color:#84909e}
+#app .drive-bp-switch.is-on span{color:#269d46}
+#app .drive-bp-switch span svg{width:15px!important;height:15px!important;display:block}
+#modal .drive-bp-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#modal .drive-bp-color{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:12px;min-width:0;padding:5px;background:transparent;box-shadow:none}
+#modal .drive-bp-color.active{border-color:var(--gh-ink,#315783);background:var(--gh-soft,#edf4ff)}
+#modal .drive-bp-color svg{width:39px;height:39px;display:block}
+
+/* Auto sort center: isolated business styles, shared theme tokens. */
+#app .tools.album-tools{grid-template-columns:repeat(5,minmax(0,1fr))}
+#app .album-tools>button .drive-tool-label{font-size:inherit!important}
+#app .drive-auto{display:grid;gap:12px;color:var(--gh-ink,var(--gold))}
+#app .drive-auto h2{margin:0;text-align:left;font-size:inherit;color:inherit}
+#app .drive-auto-top{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}
+#app .drive-auto-top h2{text-align:center}
+#app .drive-auto svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-auto-back,#app .drive-auto-history{border:0;background:transparent;box-shadow:none;color:inherit}
+#app .drive-auto-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app .drive-auto-stats button{display:grid;justify-items:center;gap:4px;min-width:0;background:var(--ga-card,#fff);border:1px solid var(--gh-border,var(--line));color:inherit;box-shadow:none;padding:8px 2px}
+#app .drive-auto-stats strong{font-size:1.35em}
+#app .drive-auto-stats span{font-size:.85em}
+#app .drive-auto-rule{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0 12px;border-bottom:1px solid var(--gh-border,var(--line))}
+#app .drive-auto-rule>div{min-width:0;flex:1}
+#app .drive-auto-switch{min-width:44px;width:44px;min-height:26px;height:26px;padding:3px;border:0;border-radius:20px;background:#c5cbd2;box-shadow:none;display:flex;align-items:center;flex:none}
+#app .drive-auto-switch[aria-checked=true]{background:var(--goldy-theme-base,#739bc5);justify-content:flex-end}
+#app .drive-auto-switch span{width:20px;height:20px;background:#fff;border-radius:50%;display:block}
+#app .drive-auto-switch:disabled{opacity:.5}
+#app .drive-auto-history{display:flex;align-items:center;gap:8px;text-align:left;width:100%}
+#app .drive-auto-history span{flex:1}
+#app .drive-auto-record,#app .drive-auto-file{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;border-bottom:1px solid var(--gh-border,var(--line))}
+#app .drive-auto-file img{width:48px;height:48px;object-fit:contain}
+#app .drive-auto-file span{min-width:0;overflow-wrap:anywhere}
+
+/* Compact automatic sort + four-across virtual albums. */
+#app .drive-smart-section{min-width:0;display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid var(--gh-border,var(--line))}
+#app .drive-smart-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app .drive-smart-scroll{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/4);gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity}
+#app .drive-smart-scroll::-webkit-scrollbar{display:none}
+#app .drive-smart-card{min-width:0;display:grid;align-content:start;gap:2px;scroll-snap-align:start;text-align:center}
+#app .drive-smart-cover{display:grid;place-items:center;aspect-ratio:1;width:100%;min-width:0;min-height:0;padding:0;overflow:hidden;border:1px solid var(--gh-border,var(--line));border-radius:7px;background:var(--ga-card,#fff);box-shadow:none;color:inherit}
+#app .drive-smart-cover img{width:100%;height:100%;object-fit:contain}
+#app .drive-smart-caption{display:flex;justify-content:center;align-items:center;gap:2px;min-width:0;font-size:.8em}
+#app .drive-smart-caption>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .drive-smart-caption button{width:18px;min-width:18px;min-height:20px;padding:1px;border:0;box-shadow:none;background:transparent;color:inherit}
+#app .drive-smart-caption svg{width:13px;height:13px}
+#app .drive-smart-card small{font-size:.7em}
+#app .drive-smart-review{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#app .drive-smart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#app .drive-smart-tile{position:relative;aspect-ratio:1;min-width:0;padding:0;overflow:hidden;border:0;box-shadow:none;background:transparent}
+#app .drive-smart-tile img{width:100%;height:100%;object-fit:contain}
+#app .drive-smart-tile span{position:absolute;right:3px;top:3px;color:white;background:#435b80;border-radius:50%;width:22px;height:22px;line-height:22px}
+#app .drive-smart-tile.picked{outline:2px solid var(--gh-ink)}
+#app .drive-smart-actions{display:flex;gap:5px;align-items:center}
+#smartRefPicker{display:block;width:100%;max-width:100%;margin:8px 0}
+
+/* 20261217-0743: approved album grid controls and compact business dialogs. */
+#app .drive-detail-header{margin:23px 0 1px;gap:8px;min-height:32px;align-items:center}
+#app .drive-detail-header .drive-detail-title{font-size:26px;font-weight:750;line-height:1.2;flex:0 1 auto}
+#app .drive-detail-header button.drive-album-edit{display:grid;place-items:center;width:32px;height:32px;padding:5px;flex:none;background:transparent;border:0;box-shadow:none}
+#app .drive-album-edit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-detail-header [data-act="detailall"]{margin-left:auto}
+#app .album-photo-content h2:first-child{margin-top:4px}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 5px}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock)>button{width:100%;min-width:0;height:51px;justify-content:center;gap:2px;font-size:12px}
+#app .drive-detail-dock .drive-detail-add{border:0;background:transparent;box-shadow:none;color:var(--gh-ink);display:flex;flex-direction:column;align-items:center;padding:0;line-height:1.1}
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock)>button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#modal{box-sizing:border-box;width:min(76vw,340px);max-width:calc(100vw - 24px);max-height:var(--drive-dialog-max,80dvh);padding:10px 12px;border-radius:10px;position:fixed;top:var(--drive-dialog-top,50%);left:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);overscroll-behavior:contain}
+#modal>.row.between:first-child{flex-wrap:nowrap;gap:5px;margin-bottom:7px}
+#modal>.row.between:first-child h2{font-size:13px;line-height:1.3;font-weight:650;margin:0;overflow-wrap:anywhere}
+#modal>.row.between:first-child button[data-act="close"]{width:28px;height:28px;min-width:0;min-height:0;flex:none;padding:0;border:0;border-radius:5px;box-shadow:none;background:transparent;color:var(--gh-ink);font-size:13px}
+#modal.drive-compact-import{width:min(210px,calc(100vw - 24px));padding:9px 10px}
+#modal.drive-compact-name{width:min(228px,calc(100vw - 24px));padding:9px 10px}
+#modal .drive-name-inline{display:flex;align-items:center;gap:5px}
+#modal .drive-name-inline input{margin:0;width:0;flex:1;min-width:0;height:30px;font-size:16px;padding:4px 7px;border-radius:5px}
+#modal .drive-name-inline button,#modal .drive-import-entry button{font-size:12px;line-height:16px;min-height:30px;height:30px;min-width:0;padding:4px 6px;border-radius:5px;white-space:nowrap}
+#modal .drive-import-entry{margin-top:0;gap:6px}
+#modal .drive-import-entry button{flex:1}
+#modal:has(.drive-crop-stage),#modal:has(.drive-import-nine){width:min(94vw,510px)}
+
+/* 20261217-1010: source tabs retain the original 27px height and 6px radius. */
+#app .drive-photo-sources>button{display:flex;align-items:center;justify-content:center;min-width:0}
+#app .drive-photo-sources .drive-source-inner{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;line-height:1.2}
+#app .drive-photo-sources .drive-source-icon{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-photo-sources .drive-source-direction{width:9px;height:9px;flex:none;fill:currentColor}
+#app .drive-photo-sources>button:not(.active){background:#ECEDEF;color:#858A92;border-color:#CDD1D6;box-shadow:none}
+#app .drive-photo-sources>button.active{background:var(--ga-selected);color:var(--gh-ink);border-color:var(--gh-border)}
+#modal:has(.drive-bind-panel){width:min(240px,calc(100vw - 24px));padding:12px}
+#modal .drive-bind-panel>.row.between{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+#modal .drive-bind-panel h2{font-size:14px;margin:0;color:var(--gh-ink)}
+#modal .drive-bind-panel [data-act="close"]{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;margin:0;border:0;border-radius:50%;background:var(--goldy-shell-theme-light,var(--gh-border,#e0edfc));color:var(--gh-ink,#345c96);box-shadow:none;font-size:14px;line-height:1;outline:none} #modal .drive-bind-panel [data-act="close"]:focus-visible{outline:2px solid var(--gh-ink,#345c96);outline-offset:2px}
+#modal .drive-bind-provider{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;width:100%;background:var(--ga-white,#fff);border:1px solid var(--gh-border);color:var(--gh-ink);border-radius:6px;font-weight:600}
+#modal .drive-provider-logo{width:24px;height:24px;flex:none}
+#modal .drive-bind-chevron{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+#modal .drive-bind-status{font-size:11px;margin:6px 0 0;color:var(--muted);text-align:center}
+#modal .drive-bind-status:empty{display:none}
+#app .drive-cloud-favorite{position:absolute;top:4px;right:4px;color:var(--gh-ink);pointer-events:none}
+
+/* Shared album layout and compact auto-sort controls. */
+#app .drive-detail-dock:not(.drive-full-photo .drive-detail-dock){
+  --drive-dock-side:clamp(12px,5vw,39px);
+  padding-inline:max(var(--drive-dock-side),env(safe-area-inset-left,0px)) max(var(--drive-dock-side),env(safe-area-inset-right,0px));
+}
+#app .drive-empty-import{text-align:center;padding:14px 10px}
+#app .drive-empty-import p{margin:0 0 8px}
+#app .drive-empty-actions{display:flex;justify-content:center;gap:14px}
+#app .drive-empty-actions button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:44px;margin:0;padding:3px 8px;background:transparent;border:none;box-shadow:none;color:var(--muted)}
+#app .drive-empty-actions svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+#app .drive-auto{gap:8px}
+#app .drive-auto-heading{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+#app .drive-auto-heading h2{margin:0;font-size:14px}
+#app .drive-auto-top :is(.drive-auto-back,.drive-auto-close){display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit}
+#app .drive-auto-top .drive-auto-close{color:#bf626a}
+#app .drive-auto-top svg{width:19px;height:19px}
+#app .drive-auto-stats button{display:flex;justify-content:center;align-items:center;gap:4px;padding:4px 2px;min-height:33px;border-radius:7px}
+#app .drive-auto-stats svg{width:14px;height:14px}
+#app .drive-auto-stats strong{font-size:12px}
+#app .drive-auto-stats span{font-size:10px}
+#app .drive-auto .drive-auto-rule-title{font-size:11px}
+#app .drive-auto-rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#app .drive-auto-rules .drive-auto-rule{display:grid;justify-items:center;gap:1px;padding:2px 1px 3px;border:1px solid var(--gh-border,var(--line));border-radius:7px;background:var(--ga-card,#fff);font-size:10px}
+#app .drive-auto-rule>div{display:flex;align-items:center;gap:4px}
+#app .drive-auto-rule svg{width:13px;height:13px}
+#app .drive-auto-rule .drive-auto-switch{width:28px;min-width:28px;height:16px;min-height:16px;padding:2px;margin:5px 0}
+#app .drive-auto-rule .drive-auto-switch span{width:12px;height:12px}
+#app .drive-smart-title button:not([role=switch]){min-height:30px;padding:2px 6px;font-size:10px}
+#app .drive-guide-target{outline:2px solid var(--goldy-theme-base,#4671a5);outline-offset:-2px}
+#drive-photo-guide[hidden]{display:none}
+#drive-photo-guide{position:fixed;z-index:700;width:min(292px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border:1px solid var(--gh-border,#aabed5);border-radius:10px;background:var(--ga-card,#fff);color:var(--gh-ink,#345d89);font-size:13px;box-shadow:0 4px 20px #172d4c30}
+#drive-photo-guide p{margin:4px 0 9px}
+#drive-photo-guide::after{position:absolute;left:var(--guide-arrow);width:0;height:0;transform:translateX(-50%);border:7px solid transparent;pointer-events:none}
+#drive-photo-guide[data-arrow=up]::after{content:"";bottom:100%;border-bottom-color:var(--gh-border,#aabed5)}
+#drive-photo-guide[data-arrow=down]::after{content:"";top:100%;border-top-color:var(--gh-border,#aabed5)}
+.drive-guide-buttons{display:flex;justify-content:flex-end;gap:5px}
+.drive-guide-buttons button{margin:0;min-height:30px;padding:3px 7px;font-size:12px}
+.drive-guide-buttons .drive-guide-first{visibility:hidden}
+
+/* 20261217-1202: approved additions only. Original four cards retain their height, width and left controls. */
+body[data-drive-tab="Cloud"] .goldy-drive-search-row,body[data-drive-tab="Me"] .goldy-drive-search-row{display:none!important}
+#app .drive-auto-heading>.drive-auto-switch{width:35px;min-width:35px;height:20px;min-height:20px;padding:2px}
+#app .drive-auto-heading>.drive-auto-switch span{width:16px;height:16px}
+#app .drive-auto-rules .drive-auto-rule{position:relative;grid-template-columns:minmax(45px,1fr) minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;column-gap:0;padding-inline:2px}
+#app .drive-auto-rule .drive-auto-rule-controls{grid-column:1;grid-row:1;justify-self:start;pointer-events:none}
+#app .drive-auto-rule .drive-auto-switch{position:relative;z-index:2;pointer-events:auto}
+#app .drive-auto-rule .drive-auto-rule-label{grid-column:1;grid-row:2;white-space:nowrap;pointer-events:none;justify-self:start;line-height:1.2}
+#app .drive-auto-rule .drive-auto-rule-count{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:center;max-width:100%;font-variant-numeric:tabular-nums;font-size:clamp(12px,3.8vw,18px);line-height:1;font-weight:650;pointer-events:none}
+#app .drive-auto-rule .drive-auto-rule-open{position:absolute;inset:0;z-index:1;width:100%;height:100%;min-height:0;padding:0;margin:0;border:0;border-radius:inherit;box-shadow:none;background:transparent;color:inherit}
+#app .drive-auto-rule .drive-auto-rule-open:focus-visible{outline:2px solid var(--gh-ink);outline-offset:-2px}
+#app .drive-auto-rule.is-selected{border-color:var(--gh-ink);background:var(--ga-selected)}
+#app .drive-bp .album-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Cloud file manager only; reuse album geometry, with visible file names and folder glyphs. */
+body[data-drive-tab="Cloud"] #app .file-folder-selected{outline:1px solid currentColor;outline-offset:-2px}
+body[data-drive-tab="Cloud"] #app .file-tile .photo{display:flex;flex-direction:column;align-items:stretch;overflow:hidden;padding:0;background:var(--gh-soft,#eef4fb);color:var(--gh-ink)}
+body[data-drive-tab="Cloud"] #app .file-tile-preview{display:grid;place-items:center;min-height:0;flex:1;overflow:hidden;width:100%}
+body[data-drive-tab="Cloud"] #app .file-tile-preview :is(img,video){max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+body[data-drive-tab="Cloud"] #app .file-tile-icon{width:36%;height:auto;max-height:65%;color:var(--gh-ink)}
+body[data-drive-tab="Cloud"] #app .file-tile-name{display:block;flex:none;padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-align:center;background:#fffd}
+body[data-drive-tab="Cloud"] #app .file-tile>.drive-detail-heart:not(.is-favorite){color:var(--gh-ink);background:#fff9;border-radius:50%}
+/* Inline rename controls use the existing pencil style and sit over the card without changing its geometry. */
+#app .drive-inline-rename{position:absolute;z-index:3;right:3px;bottom:3px;width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff9;color:var(--gh-ink);box-shadow:0 1px 3px #0002;cursor:pointer}
+#app .drive-inline-rename svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#app .drive-shortcut .drive-inline-rename{right:2px;top:2px;bottom:auto;width:22px;height:22px;background:#fff9}
+#app .file-tile .file-tile-rename{bottom:22px}
+
+/* Confirmed similar-photo review layout — scoped to this page. */
+#app .drive-similar-review{gap:8px;min-width:0}
+#app .drive-similar-title{display:flex;justify-content:space-between;align-items:center;padding:7px 2px 4px}
+#app .drive-similar-title h2{font-size:19px;font-weight:700}
+#app .drive-similar-title .drive-similar-undo{display:grid;place-items:center;border:0;box-shadow:none;background:transparent;color:inherit;min-height:0;padding:5px;width:35px;height:35px}
+#app .drive-similar-undo:disabled{opacity:.3}
+#app .drive-similar-undo svg{width:25px;height:25px}
+#app .drive-similar-groups{min-width:0}
+#app .drive-similar-group{padding:16px 0 13px;border-bottom:1px solid #e1e8f1;min-width:0}
+#app .drive-similar-info{display:flex;justify-content:space-between;align-items:center;color:#7b8796;font-size:12px;padding-bottom:5px}
+#app .drive-similar-viewport{overflow:hidden;padding:10px 0 7px}
+#app .drive-similar-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 4px;min-width:0}
+#app .drive-similar-slot{position:relative;min-width:0;aspect-ratio:100/112;will-change:transform}
+#app .drive-similar-photo{position:absolute;inset:3px 3px 3px 0;border-radius:8px;background:#e1e8f1}
+#app .drive-similar-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
+#app .drive-similar-photo.is-keeper{outline:2px solid #8eadd6;outline-offset:2px}
+#app .drive-similar-photo.is-editable{animation:goldySimilarWiggle .27s ease-in-out infinite alternate;transform-origin:50% 53%}
+#app .drive-similar-slot:nth-child(even) .is-editable{animation-delay:-.14s}
+@keyframes goldySimilarWiggle{from{transform:rotate(-1.7deg)}to{transform:rotate(1.7deg)}}
+#app .drive-similar-photo .drive-similar-cross{display:grid;place-items:center;position:absolute;right:-4px;top:-6px;width:22px;min-width:22px;height:22px;min-height:22px;background:#e36268;color:white;border:2px solid white;box-shadow:0 1px 3px #0002;border-radius:50%;font-size:17px;line-height:17px;padding:0;margin:0;z-index:2}
+#app .drive-similar-keep{position:absolute;bottom:0;left:0;right:0;background:#31568be8;color:white;font-size:10px;text-align:center;padding:4px;border-radius:0 0 8px 8px;line-height:1.2}
+#app .drive-similar-status{padding:6px 0 12px;font-size:11px;text-align:center;color:#8493a5;min-height:30px}
+#app .drive-similar-empty{padding:35px 15px;text-align:center;color:#8493a5}
+#app .drive-similar-enable{width:100%;padding:18px;border:1px dashed #a6c0e1;border-radius:12px;background:transparent;color:inherit;box-shadow:none}
+@media(prefers-reduced-motion:reduce){#app .drive-similar-photo.is-editable{animation:none}}
+
+/* 20261217-1452: matched solid source icons, no change to source bar sizing. */
+#app .drive-photo-sources .drive-source-icon{width:14px;height:14px;fill:none;stroke:none}
+
+
+#app #accounts{padding:3px 0!important;margin:0 0 4px;border:0;border-bottom:1px solid var(--line)!important;background:transparent}
+#app .account-line{display:flex;align-items:center;gap:5px;min-height:30px}
+#app .account-line strong{white-space:nowrap;color:var(--gh-ink,var(--ink))}
+#app .account-line span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--muted)}
+#app .account-line button{min-height:27px;padding:3px 7px;font-size:11px}
+#app #accounts details,#app #accounts>.muted{display:none}
+#app .list-head{display:flex;justify-content:space-between;align-items:center;height:28px;margin:0;padding:3px 0;border-top:1px solid var(--line)}
+#app .draft-banner{display:flex;align-items:center;gap:4px;padding:5px;margin:4px 0;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+#app .draft-banner button{flex:1;text-align:left}
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,780px);z-index:4;display:flex;justify-content:space-around;background:#fffefa;border-top:1px solid var(--line);padding:5px 5px calc(6px + env(safe-area-inset-bottom))}
+#nav button{flex:1;border:0;background:none;color:#777;display:grid;justify-items:center;gap:2px;font-size:12px;padding:5px}
+#nav button[aria-current=page]{color:var(--gold);font-weight:700}
+#nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body[data-goldy-chrome-state=ready] #version{display:none!important}
+#previewNotice{display:none!important}
+
+#app .mail-row{display:flex;align-items:center;gap:3px;min-width:0;border-bottom:1px solid var(--gh-border,var(--line));padding:4px 0}
+#app .mail-row>.mail-open{display:grid;gap:3px;flex:1;min-width:0;text-align:left;border:0;background:transparent;min-height:45px;padding:5px 4px;overflow-wrap:anywhere}
+#app .mail-row>.mail-open small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .mail-row>.star,#app .mail-row>.heart{flex:0 0 31px;width:31px;min-height:35px;padding:0;border:0;background:transparent;font-size:19px;color:var(--gh-ink,var(--gold))}
+#nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+#nav button{min-width:0;width:100%;font-size:clamp(10px,2.7vw,12px);padding:5px 1px}
+#nav button span{white-space:nowrap}
+#app #mailWorkspace[hidden],#app #attachmentWorkspace[hidden]{display:none!important}
+
+/* 20261219-2305: permanently remove duplicate legacy header and account status row.
+   Keep hidden DOM hooks for existing mail.js; visible chrome comes from Goldy shared shell. */
+html body #previewHeader,
+html body #app > #accounts,
+html body #app > #status.mail-background-status {display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+html body > header > #previewHeader {display:none!important}
+
+/* Drive file toolbar / filter / folder rail, scoped to Mail. Source: c7ae2a88110f8450ec65fcb52e163b62349de1f6 */
+#app #mailWorkspace .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
+#app #mailWorkspace .album-filters .seg>button{font-size:12px;line-height:1.2;border:1px solid var(--gh-border);border-radius:6px;min-height:25px;height:25px;padding:0 2px;background:#fff;color:var(--gh-ink);box-shadow:none}
+#app #mailWorkspace .album-filters .seg>button.active{background:var(--ga-selected);color:var(--gh-ink);font-weight:600}
+#app #mailWorkspace .album-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 4px}
+#app #mailWorkspace .album-tools>button{padding:3px 0;min-height:40px;gap:2px;font-size:12px;line-height:1.2;color:var(--gh-ink);border:0;box-shadow:none}
+#app #mailWorkspace .album-tools>button .drive-tool-icon{width:20px;height:20px}
+#app #mailWorkspace .album-tools>button .drive-tool-label{font-size:12px;line-height:1.2}
+#app #mailWorkspace .drive-shortcut-bar{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:4px;height:50px;margin:4px 0;align-items:stretch}
+#app #mailWorkspace .drive-shortcut-scroll{min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+#app #mailWorkspace .drive-shortcut-scroll::-webkit-scrollbar{display:none}
+#app #mailWorkspace .drive-shortcut{position:relative;box-sizing:border-box;flex:0 0 calc((100% - 12px)/4);height:50px;min-height:0;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gh-border,#b6cbe5);border-radius:6px;background:var(--gh-soft,#e5edf6);color:var(--gh-ink,#42648e);box-shadow:none}
+#app #mailWorkspace .drive-shortcut-cover{position:absolute;inset:0;display:block;overflow:hidden}
+#app #mailWorkspace .drive-shortcut-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:2px;box-sizing:border-box;height:15px;padding:0 2px;background:rgba(255,255,255,.5);color:var(--gh-ink,#33568d);font-size:10.5px;line-height:1;white-space:nowrap}
+#app #mailWorkspace .drive-shortcut-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#app #mailWorkspace .drive-shortcut-count{flex:none;border-left:1px solid currentColor;padding-left:2px;font-variant-numeric:tabular-nums}
+#app #mailWorkspace .drive-shortcut-new{width:100%;flex-direction:column;font-size:10.5px;line-height:1.2}
+#app #mailWorkspace .drive-shortcut-new svg{width:23px;height:23px;margin-bottom:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#app #mailWorkspace .drive-shortcut-new-label{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;height:15px;background:rgba(255,255,255,.5);font-size:clamp(7px,2.6vw,10.5px);white-space:nowrap}
+#app #mailWorkspace .drive-shortcut-empty{border-style:dashed;opacity:.35}
+#app #mailWorkspace .drive-shortcut.drive-drop-target{outline:2px solid var(--gh-ink,#42648e);outline-offset:-2px}
+#app #mailWorkspace .drive-empty-cover-icon{width:32px;height:32px;stroke:var(--gh-ink,#789bc5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .drive-shortcut-cover .drive-empty-cover-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23px;height:23px;margin:0}
+#app #mailWorkspace .drive-time-sort{display:flex;align-items:center;justify-content:center;gap:3px}
+#app #mailWorkspace .drive-time-sort svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .tools.album-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app #mailWorkspace .album-tools>button .drive-tool-label{font-size:inherit!important}
+#app #mailWorkspace .mail-toolbar{display:grid;min-width:0}
+#app #mailWorkspace .mail-toolbar>button{display:grid;justify-items:center;align-content:center;min-width:0;background:transparent}
+#app #mailWorkspace .mail-toolbar>button .drive-tool-icon{display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#app #mailWorkspace .mail-toolbar>button .drive-tool-label{margin:0;white-space:nowrap;font-size:clamp(9px,2.6vw,12px)!important}
+#app #mailWorkspace .album-filters .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#app #mailWorkspace .album-filters .seg>button{min-width:0;white-space:nowrap;font-size:clamp(9px,2.75vw,12px)}
+#app #mailWorkspace .drive-shortcut.file-folder-selected{outline:1px solid currentColor;outline-offset:-2px}
+#app #mailWorkspace #list{display:block;min-width:0}
+
+/* Goldy Mail original binding design; isolated from existing mailbox CSS */
+#app .bind-mailbox-page{box-sizing:border-box;min-height:calc(100dvh - 155px);padding:44px 20px 28px;background:#faf7f0;color:#89672e}
+#app .bind-mailbox-page[hidden],#app #mailWorkspace[hidden],#app #attachmentWorkspace[hidden],#nav[hidden]{display:none!important}
+#app .bind-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:0 auto 26px}
+#app .bind-envelope{width:120px;height:100px}
+#app .bind-hero h2{font-size:24px;line-height:1.3;font-weight:700;color:#89672e;margin:0}
+#app .bind-hero p{font-size:14px;line-height:1.6;color:#777;max-width:300px;margin:0}
+#app .bind-options{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:auto}
+#app .bind-option{box-sizing:border-box;width:100%;min-height:77px;border:1px solid #e5d7bb;border-radius:14px;background:#fff;display:flex;align-items:center;gap:14px;padding:14px 16px;text-align:left;color:#242424;box-shadow:none;cursor:pointer}
+#app .bind-option svg{height:34px;width:34px;flex:none}
+#app .bind-option span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px}
+#app .bind-option strong{font-size:16px;font-weight:650;color:#333}
+#app .bind-option small{font-size:12px;color:#888}
+#app .bind-option .bind-chevron{font-size:27px;color:#b68b43;line-height:1}
+#app .bind-security{text-align:center;font-size:12px;color:#a28c62;margin:20px 0 0}
+#app .bind-gmail-config{max-width:520px;margin:18px auto 0;padding:16px;border:1px solid #e5d7bb;border-radius:12px;background:white;font-size:13px}
+#app .bind-gmail-config input{box-sizing:border-box;width:100%;margin:7px 0 12px}
+#app .bind-gmail-config summary{cursor:pointer;font-weight:600}
+#app #bindHint{text-align:center;font-size:12px;color:#89672e}
+
+/* Do not display QQ Mail unless its separate authenticated endpoint is ready. */
+#app #bindQQ[hidden]{display:none!important}
+
+/* Isolated QQ pilot does not offer Gmail or email-provider setup actions. */
+#app #bindGmail,#app #bindOutlook,#app #connect,#app #config{display:none!important}
