@@ -123,17 +123,45 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
 }
 function compose(d={}){const to=el('input'),sub=el('input'),body=el('textarea'),files=el('input');files.type='file';files.multiple=true;to.value=d.to||'';sub.value=d.subject||'';body.value=d.body||'';const label=(k,n)=>{const l=el('label',t(k));l.append(n);return l};const save=btn(t('save'),()=>{const item={id:d.id||crypto.randomUUID(),to:to.value,subject:sub.value,body:body.value};state.drafts=state.drafts.filter(x=>x.id!==item.id).concat(item);for(const f of files.files||[])state.attachments=(state.attachments||[]).concat({id:crypto.randomUUID(),name:f.name,size:f.size,type:f.type});if(persist()){close();filter='draft';render()}});const send=btn(t('send'),async()=>{try{await sendViaGoldy({to:to.value.trim(),subject:sub.value.trim(),text:body.value});close();say('邮件已通过 Amazon SES 发送。','Email sent through Amazon SES.')}catch(err){say('发送失败：'+err.message,'Send failed: '+err.message)}});dialog(el('h2',t('compose')||'写邮件'),label('to',to),label('subject',sub),label('body',body),el('label',t('attachments')),files,send,save,btn(t('cancel'),close))}
 async function connect(){
- if(!mailboxEnabled||busy)return;
- bindingView=true;busy=true;render();say('正在连接 Goldy Account 安全授权…','Starting secure authorization…');
+ if(!mailboxEnabled)return;
+ bindingView=true;
+ if(busy){say('正在检查邮箱绑定，请稍候。','Checking mailbox connection.');return}
+ const bindButton=$('bindGmail'),hint=$('bindHint');
+ // Show a response immediately on the same visible page, even before Firebase is ready.
+ if(hint)hint.textContent=lang==='zh'?'正在检查 Goldy Account 登录状态…':'Checking Goldy Account sign-in…';
+ bindButton?.setAttribute('aria-busy','true');
+ busy=true;render();
  try{
+  if(!window.GoldyAccount?.whenReady){
+   throw Error('统一账号组件尚未加载。请刷新页面再试。');
+  }
+  const account=await Promise.race([
+   window.GoldyAccount.whenReady(),
+   new Promise((_,reject)=>setTimeout(()=>reject(Error('账号恢复超时，请刷新页面重试。')),10000))
+  ]);
+  if(!account?.ready)throw Error('Goldy Account 初始化失败，请刷新页面重试。');
+  if(!account.user){
+   busy=false;render();
+   say('请先登录 Goldy Account，然后再点击 Gmail 绑定。','Sign in to Goldy Account before connecting Gmail.');
+   window.GoldyOnboarding?.openAccount?.();
+   return;
+  }
+  if(!account.user.emailVerified){
+   busy=false;render();
+   say('请先完成 Goldy Account 邮箱验证。','Please verify your Goldy Account email.');
+   window.GoldyOnboarding?.openAccount?.();
+   return;
+  }
+  say('正在向 Gmail 绑定服务申请授权…','Requesting Gmail authorization…');
   const result=await mailRequest('/mail/oauth/start','POST');
   if(!/^https:\/\/accounts\.google\.com\//.test(result.authorization_url||''))throw Error('授权地址无效');
   say('正在前往 Google 授权页面…','Opening Google authorization…');
   window.location.assign(result.authorization_url);
  }catch(err){
   busy=false;render();
-  say('绑定未完成：'+err.message,'Connection failed: '+err.message);
- }
+  const message=String(err?.message||'未知错误');
+  say('绑定未完成：'+message,'Connection failed: '+message);
+ }finally{bindButton?.removeAttribute('aria-busy')}
 }
 async function disconnect(){
  if(busy)return;
