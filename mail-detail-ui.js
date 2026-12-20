@@ -1,0 +1,1109 @@
+/* Goldy Magic Mail — Interactive Detail UI Controller (v20261221-0115)
+ * Wires the finalized detail preview shell directly to real Gmail / QQ Mail data & callbacks.
+ */
+(function (root) {
+  'use strict';
+
+  const PALETTE_KEY = 'goldy_mail_palette';
+  const UTIL_ORDER_KEY = 'goldy_mail_util_order_v1';
+  const UTIL_HIDDEN_KEY = 'goldy_mail_util_hidden_v1';
+  const FOLDER_HIDDEN_KEY = 'goldy_mail_folder_hidden_v1';
+  const FORMAT_PREFIX = 'goldy_mail_format_prefs_v2:';
+
+  const GOLDY_PALETTES = [
+    { name: '金紫黑（默认）', primary: '#e2b453', secondary: '#0d0d12', accent: '#9b72f2' },
+    { name: '深海曜金', primary: '#f0c35e', secondary: '#0b1326', accent: '#5fa8ff' },
+    { name: '星夜墨紫', primary: '#b68cff', secondary: '#120d1d', accent: '#e2b453' },
+    { name: '翡翠夜蓝', primary: '#3ccf8e', secondary: '#091815', accent: '#e2b453' },
+    { name: '玫瑰金黑', primary: '#e89bb0', secondary: '#170f16', accent: '#e2b453' }
+  ];
+
+  const ICON_PATHS = {
+    all: '<rect x="4" y="4" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.8"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    inbox: '<path d="M4 13l2-7h12l2 7v6H4v-6zM4 13h5l1.5 2h3L15 13h5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    file: '<path d="M6 3h8l4 4v14H6V3zM14 3v4h4" stroke="currentColor" stroke-width="1.7"/>',
+    box: '<rect x="3" y="5" width="18" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/><path d="M5 9v10h14V9M10 13h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    ban: '<circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7"/><path d="M6.3 6.3l11.4 11.4" stroke="currentColor" stroke-width="1.7"/>',
+    star: '<path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.1l5.9-.8L12 3z" stroke="currentColor" stroke-width="1.7"/>',
+    note: '<path d="M4 4h16v12l-4 4H4V4z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    save: '<path d="M12 3v12M8 11l4 4 4-4M4 17v3h16v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    translate: '<path d="M4 6h10M9 4v2M6 6c1 4 3.5 7 6 9M12 6c-1 3.5-3 6.5-6 9M14 20l3.5-9L21 20M15.2 17h4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    attach: '<path d="M21 11.5l-9.2 9.2a5 5 0 0 1-7-7l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    format: '<path d="M4 6h16M4 12h10M4 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/>'
+  };
+
+  const BUILTIN_FOLDERS = [
+    { id: 'inbox', zh: '收件箱', en: 'Inbox', icon: 'inbox', builtin: true },
+    { id: 'sent', zh: '已发送', en: 'Sent', icon: 'send', builtin: true },
+    { id: 'fav', zh: '收藏', en: 'Fav', icon: 'star', builtin: true },
+    { id: 'star', zh: '重点', en: 'Star', icon: 'star', builtin: true }
+  ];
+
+  const DEFAULT_UTILS = [
+    { id: 'attach', zh: '附件', en: 'Files', icon: 'attach' },
+    { id: 'note', zh: '备注', en: 'Note', icon: 'note' },
+    { id: 'save', zh: '保存', en: 'Save', icon: 'save' },
+    { id: 'translate', zh: '翻译', en: 'Trans', icon: 'translate' },
+    { id: 'format', zh: '格式', en: 'Format', icon: 'format' },
+    { id: 'cloud', zh: '网盘', en: 'Drive', icon: 'box' },
+    { id: 'remind', zh: '提醒', en: 'Remind', icon: 'star' },
+    { id: 'print', zh: '打印', en: 'Print', icon: 'file' }
+  ];
+
+  const COLOR_MARKS = [
+    { label: '默认', color: 'rgba(255,255,255,0.14)', swatch: '#16161f' },
+    { label: '曜金', color: '#e2b453', swatch: '#e2b453' },
+    { label: '星紫', color: '#9b72f2', swatch: '#9b72f2' },
+    { label: '翡翠', color: '#4ad08a', swatch: '#4ad08a' },
+    { label: '玫瑰', color: '#ff6b8b', swatch: '#ff6b8b' }
+  ];
+
+  let bodyScale = 1;
+  let editMode = false;
+  let toastTimer = null;
+  let activeFolderId = 'all';
+  let metaHidden = false;
+  let transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
+
+  function loadJson(k, fallback) {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      return v == null ? fallback : v;
+    } catch { return fallback; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  }
+
+  function applyPalette(primary, secondary, accent) {
+    const s = document.documentElement.style;
+    if (primary) s.setProperty('--gmd-gold', primary);
+    if (secondary) s.setProperty('--gmd-bg-app', secondary);
+    if (accent) s.setProperty('--gmd-purple', accent);
+    saveJson(PALETTE_KEY, {
+      primary: primary || getComputedStyle(document.documentElement).getPropertyValue('--gmd-gold').trim() || '#e2b453',
+      secondary: secondary || getComputedStyle(document.documentElement).getPropertyValue('--gmd-bg-app').trim() || '#0d0d12',
+      accent: accent || getComputedStyle(document.documentElement).getPropertyValue('--gmd-purple').trim() || '#9b72f2'
+    });
+  }
+
+  // Restore saved palette early
+  const initialPal = loadJson(PALETTE_KEY, null);
+  if (initialPal && initialPal.primary && initialPal.secondary) {
+    applyPalette(initialPal.primary, initialPal.secondary, initialPal.accent);
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function svg(path, w, h) {
+    return `<svg width="${w || 14}" height="${h || 14}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${path}</svg>`;
+  }
+
+  function parseSender(raw) {
+    const s = String(raw || '').trim();
+    const m = s.match(/^"?([^"<]+?)"?\s*<([^>]+)>$/);
+    if (m) return { name: m[1].trim() || m[2].trim(), email: m[2].trim() };
+    if (s.includes('@')) return { name: s.split('@')[0], email: s };
+    return { name: s || '发件人', email: '' };
+  }
+
+  function initialOf(name) {
+    const s = String(name || '').trim();
+    return s ? s.slice(0, 1).toUpperCase() : '?';
+  }
+
+  function loadUtils() {
+    const order = loadJson(UTIL_ORDER_KEY, []);
+    if (!Array.isArray(order) || !order.length) return DEFAULT_UTILS.slice();
+    const byId = Object.fromEntries(DEFAULT_UTILS.map(u => [u.id, u]));
+    const ordered = order.map(id => byId[id]).filter(Boolean);
+    DEFAULT_UTILS.forEach(u => { if (!ordered.some(x => x.id === u.id)) ordered.push(u); });
+    return ordered;
+  }
+
+  function promoteUtil(id) {
+    const utils = loadUtils();
+    const idx = utils.findIndex(u => u.id === id);
+    if (idx > 0) {
+      const [item] = utils.splice(idx, 1);
+      utils.unshift(item);
+      saveJson(UTIL_ORDER_KEY, utils.map(u => u.id));
+    }
+  }
+
+  function el(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+
+  function clear() {
+    editMode = false;
+    bodyScale = 1;
+    document.body.classList.remove('gmd-active');
+    const area = document.getElementById('mailDetail');
+    if (area) area.classList.remove('gmd-shell', 'is-editing');
+  }
+
+  function showLoading(area, msg, opts) {
+    const zh = (opts.lang || 'zh') === 'zh';
+    document.body.classList.add('gmd-active');
+    area.classList.add('gmd-shell');
+    area.replaceChildren();
+
+    const top = el('header', undefined, 'gmd-top-bar');
+    const back = el('button', undefined, 'gmd-icon-btn');
+    back.type = 'button';
+    back.title = zh ? '返回' : 'Back';
+    back.innerHTML = svg('<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', 18, 18);
+    back.onclick = opts.closeDetail;
+    top.append(back);
+
+    const scroll = el('div', undefined, 'gmd-scroll-area');
+    const subj = el('h1', msg.subject || (zh ? '(无主题)' : '(No subject)'), 'gmd-subject-text');
+    const card = el('div', undefined, 'gmd-body-card');
+    card.append(el('p', zh ? '正在加载邮件内容…' : 'Loading message…'));
+    scroll.append(subj, card);
+
+    area.append(top, scroll);
+  }
+
+  function render(area, ctx) {
+    const {
+      m, full, bodies, bodyNode, contentText, profile, lang,
+      messages, folders, getMeta, updateMeta, moveMail,
+      addFolder, deleteFolder, compose, closeDetail, onSelectMail,
+      translateOptions, requestVersion, getCurrentVersion
+    } = ctx;
+    const zh = lang === 'zh';
+    const formatKey = ctx.preferenceScope ? FORMAT_PREFIX + ctx.preferenceScope : '';
+    const L = (z, e) => (zh ? z : e);
+
+    // Determine initial folder scope from filter or message metadata
+    if (ctx.initialFilter) {
+      if (ctx.initialFilter.startsWith('f:')) activeFolderId = ctx.initialFilter;
+      else if (['inbox', 'sent', 'fav', 'star', 'all'].includes(ctx.initialFilter)) activeFolderId = ctx.initialFilter;
+      else activeFolderId = 'all';
+    }
+
+    document.body.classList.add('gmd-active');
+    area.classList.add('gmd-shell');
+    area.classList.toggle('is-editing', editMode);
+    area.replaceChildren();
+
+    transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
+
+    const sender = parseSender(full.from || m.from || '');
+    const toRaw = full.to || (full.payload?.headers?.find(h => h.name.toLowerCase() === 'to')?.value) || '';
+    const recipient = toRaw ? parseSender(toRaw) : {name: L('未知', 'Unknown'), email: ''};
+    const dateStr = Number(m.internalDate)
+      ? new Date(Number(m.internalDate)).toLocaleString(zh ? 'zh-CN' : 'en-AU')
+      : String(full.date || '');
+    const msgMeta = getMeta(m) || {};
+    const subjectStr = m.subject || L('(无主题)', '(No subject)');
+
+    // Toast helper
+    const toastEl = el('div', '', 'gmd-toast is-hidden');
+    function toast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.remove('is-hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('is-hidden'), 2000);
+    }
+
+    // Bottom sheet modal
+    const modalMask = el('div', undefined, 'gmd-modal-mask is-hidden');
+    const sheet = el('div', undefined, 'gmd-sheet');
+    modalMask.append(sheet);
+    modalMask.addEventListener('click', e => { if (e.target === modalMask) closeSheet(); });
+    function closeSheet() { modalMask.classList.add('is-hidden'); }
+    function openSheet(title, html, onMount) {
+      sheet.innerHTML = `<div class="gmd-sheet-head"><span>${esc(title)}</span><button type="button" class="gmd-sheet-close" id="gmd-sheet-close">${L('关闭', 'Close')}</button></div>${html}`;
+      modalMask.classList.remove('is-hidden');
+      sheet.querySelector('#gmd-sheet-close').onclick = closeSheet;
+      if (onMount) onMount(sheet);
+    }
+
+    // Edit mode bar (iOS long-press jiggle)
+    const editBar = el('div', undefined, 'gmd-edit-done-bar' + (editMode ? '' : ' is-hidden'));
+    editBar.innerHTML = `<span>${L('编辑模式：点右上角「−」移除', 'Edit mode: tap − to remove')}</span><button type="button" class="gmd-edit-done-btn">${L('完成', 'Done')}</button>`;
+    editBar.querySelector('button').onclick = () => setEditMode(false);
+    function setEditMode(on) {
+      editMode = !!on;
+      area.classList.toggle('is-editing', editMode);
+      editBar.classList.toggle('is-hidden', !editMode);
+    }
+    function attachLongPress(node) {
+      let timer = null;
+      const start = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          setEditMode(true);
+          toast(L('已进入编辑模式，点右上角 − 可移除', 'Edit mode on — tap − to remove'));
+        }, 450);
+      };
+      const cancel = () => clearTimeout(timer);
+      node.addEventListener('touchstart', start, { passive: true });
+      node.addEventListener('touchend', cancel);
+      node.addEventListener('touchmove', cancel);
+      node.addEventListener('mousedown', start);
+      node.addEventListener('mouseup', cancel);
+      node.addEventListener('mouseleave', cancel);
+    }
+
+    // Helper: get emails in currently selected folder
+    function getFolderMails() {
+      const list = Array.isArray(messages) ? messages : [];
+      return list.filter(item => {
+        const labels = item.labelIds || [];
+        const im = getMeta(item) || {};
+        if (labels.includes('TRASH')) return false;
+        if (activeFolderId === 'all') return true;
+        if (activeFolderId === 'inbox') return labels.includes('INBOX');
+        if (activeFolderId === 'sent') return labels.includes('SENT');
+        if (activeFolderId === 'fav') return !!im.fav;
+        if (activeFolderId === 'star') return !!im.star;
+        if (activeFolderId.startsWith('f:')) return im.folder === activeFolderId.slice(2);
+        return true;
+      });
+    }
+
+    function allFolderEntries() {
+      const custom = (folders || []).map(f => ({
+        id: 'f:' + f.id,
+        rawId: f.id,
+        label: f.name,
+        icon: 'star',
+        builtin: false
+      }));
+      const built = BUILTIN_FOLDERS.map(f => ({
+        id: f.id,
+        rawId: f.id,
+        label: zh ? f.zh : f.en,
+        icon: f.icon,
+        builtin: true
+      }));
+      return built.concat(custom);
+    }
+
+    function activeFolderLabel() {
+      if (activeFolderId === 'all') return L('全部', 'All');
+      const found = allFolderEntries().find(f => f.id === activeFolderId);
+      return found ? found.label : L('全部', 'All');
+    }
+
+    function formatPrefs() {
+      return (formatKey && loadJson(formatKey, null)) || { senderName: '', signature: '' };
+    }
+    function buildComposeBody(base) {
+      const pref = formatPrefs();
+      const sig = pref.signature ? `\n\n--\n${pref.signature}` : '';
+      return String(base || '') + sig;
+    }
+
+    // ============ 1. TOP BAR (7 items) ============
+    const topBar = el('header', undefined, 'gmd-top-bar');
+    function makeIconBtn(title, path, onClick) {
+      const b = el('button', undefined, 'gmd-icon-btn');
+      b.type = 'button';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.innerHTML = svg(path, 16, 16);
+      b.onclick = onClick;
+      return b;
+    }
+
+    const backBtn = makeIconBtn(L('返回', 'Back'), '<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', closeDetail);
+
+    const langCapsule = el('div', undefined, 'gmd-lang-capsule');
+    langCapsule.setAttribute('role', 'switch');
+    langCapsule.setAttribute('aria-label', L('中英文翻译切换', 'Toggle translation'));
+    langCapsule.setAttribute('data-lang', transState.mode === 'translated' ? (zh ? 'zh' : 'en') : (zh ? 'en' : 'zh'));
+    langCapsule.innerHTML = '<div class="gmd-lang-thumb"></div><span class="gmd-l-zh">中</span><span class="gmd-l-en">A</span>';
+
+    const shareBtn = makeIconBtn(L('分享', 'Share'), '<path d="M12 4v11M8 8l4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', async () => {
+      const shareData = {
+        title: subjectStr,
+        text: `${subjectStr}\n${L('发件人', 'From')}: ${sender.name}${sender.email ? ' (' + sender.email + ')' : ''}\n${L('时间', 'Date')}: ${dateStr}`,
+        url: new URL(location.pathname, location.origin).href
+      };
+      if (navigator.share) {
+        try { await navigator.share(shareData); toast(L('已拉起系统分享面板', 'Share sheet opened')); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(shareData.text); toast(L('已复制邮件摘要', 'Copied summary')); return; } catch {}
+      }
+      toast(L('当前环境不支持系统分享', 'Share not supported'));
+    });
+
+    const themeBtn = makeIconBtn(L('色板设置', 'Palette'), '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-1.5-.5-2 1-1.5 2.5-1.5h1.5a4 4 0 0 0 4-4C21.5 6.8 17.2 3 12 3z" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="11" r="1.2" fill="currentColor"/><circle cx="11" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/>', openPaletteSheet);
+
+    const replyTopBtn = makeIconBtn(L('一键回复', 'Reply'), '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', () => {
+      compose({ to: full.from || m.from || '', subject: 'Re: ' + subjectStr, body: buildComposeBody('') });
+    });
+    const composeNewBtn = makeIconBtn(L('写新邮件', 'Compose'), '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', () => {
+      compose({ body: buildComposeBody('') });
+    });
+    const forwardTopBtn = makeIconBtn(L('一键转发', 'Forward'), '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0-6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', () => {
+      compose({ subject: 'Fwd: ' + subjectStr, body: buildComposeBody(contentText) });
+    });
+
+    topBar.append(backBtn, langCapsule, shareBtn, themeBtn, replyTopBtn, composeNewBtn, forwardTopBtn);
+
+    // ============ 2. FOLDER BAR ============
+    const folderBar = el('section', undefined, 'gmd-folder-bar');
+    folderBar.setAttribute('aria-label', L('文件夹栏', 'Folders'));
+
+    const folderAllBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    folderAllBtn.type = 'button';
+    folderAllBtn.innerHTML = `${svg(ICON_PATHS.all, 14, 14)}<span class="gmd-card-label">${L('全部', 'All')}</span>`;
+    folderAllBtn.onclick = () => {
+      if (editMode) { setEditMode(false); return; }
+      activeFolderId = 'all';
+      renderFolders();
+      updateSwipeStatus();
+      toast(L('已切换：全部', 'Folder: All'));
+    };
+
+    const folderMid = el('div', undefined, 'gmd-middle-scroll');
+
+    const folderAddBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    folderAddBtn.type = 'button';
+    folderAddBtn.innerHTML = `${svg(ICON_PATHS.plus, 14, 14)}<span class="gmd-card-label">${L('新增', 'Add')}</span>`;
+    folderAddBtn.onclick = openFolderManagerSheet;
+
+    folderBar.append(folderAllBtn, folderMid, folderAddBtn);
+
+    function bindDropTarget(node, entry) {
+      if (entry.builtin) return;
+      node.addEventListener('dragover', e => {
+        e.preventDefault();
+        node.classList.add('is-drop-target');
+      });
+      node.addEventListener('dragleave', () => node.classList.remove('is-drop-target'));
+      node.addEventListener('drop', e => {
+        e.preventDefault();
+        node.classList.remove('is-drop-target');
+        moveMail(m, entry.rawId);
+        activeFolderId = entry.id;
+        renderFolders();
+        updateSwipeStatus();
+        toast(L(`已移入「${entry.label}」`, `Moved to ${entry.label}`));
+      });
+    }
+
+    function renderFolders() {
+      folderAllBtn.classList.toggle('is-active', activeFolderId === 'all');
+      const hidden = new Set(loadJson(FOLDER_HIDDEN_KEY, []));
+      const entries = allFolderEntries().filter(f => !hidden.has(f.id));
+      folderMid.replaceChildren();
+      for (const f of entries) {
+        const card = el('button', undefined, 'gmd-strip-card' + (f.id === activeFolderId ? ' is-active' : ''));
+        card.type = 'button';
+        card.innerHTML = `<span class="gmd-minus-badge" data-rm="${esc(f.id)}">−</span>${svg(ICON_PATHS[f.icon] || ICON_PATHS.box, 14, 14)}<span class="gmd-card-label">${esc(f.label)}</span>`;
+        attachLongPress(card);
+        card.addEventListener('click', e => {
+          if (e.target.dataset && e.target.dataset.rm) {
+            e.stopPropagation();
+            if (f.builtin) {
+              hidden.add(f.id);
+              saveJson(FOLDER_HIDDEN_KEY, [...hidden]);
+              if (activeFolderId === f.id) activeFolderId = 'all';
+              toast(L(`已隐藏「${f.label}」，可在「新增」中加回`, `Hidden ${f.label}`));
+            } else {
+              if (!confirm(L('删除此分类？邮件原件不会删除。', 'Delete this folder? Original messages will not be deleted.'))) return;
+              deleteFolder(f.rawId);
+              if (activeFolderId === f.id) activeFolderId = 'all';
+              toast(L(`已删除文件夹「${f.label}」`, `Deleted ${f.label}`));
+            }
+            renderFolders();
+            updateSwipeStatus();
+            return;
+          }
+          if (editMode) return;
+          activeFolderId = f.id;
+          renderFolders();
+          updateSwipeStatus();
+          toast(L(`已切换：${f.label}`, `Folder: ${f.label}`));
+        });
+        bindDropTarget(card, f);
+        folderMid.append(card);
+      }
+    }
+
+    function openFolderManagerSheet() {
+      setEditMode(false);
+      openSheet(
+        L('新增 / 管理文件夹', 'Manage Folders'),
+        `<div style="display:flex;gap:6px;">
+          <input class="gmd-sheet-input" id="gmd-new-folder" maxlength="20" placeholder="${L('输入新文件夹名', 'New folder name')}">
+          <button type="button" class="gmd-sheet-btn" id="gmd-add-folder-confirm" style="padding:0 16px;flex-shrink:0;">${L('添加', 'Add')}</button>
+        </div>
+        <div style="font-size:11px;color:var(--gmd-muted);">${L('已存在文件夹（点击增减显示）：', 'Toggle visibility:')}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;" id="gmd-folder-lib"></div>`,
+        s => {
+          const draw = () => {
+            const box = s.querySelector('#gmd-folder-lib');
+            const hidden = new Set(loadJson(FOLDER_HIDDEN_KEY, []));
+            box.replaceChildren();
+            for (const f of allFolderEntries()) {
+              const row = el('div', undefined, 'gmd-lib-row');
+              const on = !hidden.has(f.id);
+              row.append(el('span', f.label));
+              const tog = el('button', on ? L('显示中', 'Shown') : L('已移除', 'Hidden'), 'gmd-lib-toggle' + (on ? ' is-on' : ''));
+              tog.type = 'button';
+              tog.onclick = () => {
+                if (hidden.has(f.id)) hidden.delete(f.id); else hidden.add(f.id);
+                saveJson(FOLDER_HIDDEN_KEY, [...hidden]);
+                draw();
+                renderFolders();
+              };
+              row.append(tog);
+              box.append(row);
+            }
+          };
+          draw();
+          s.querySelector('#gmd-add-folder-confirm').onclick = () => {
+            const inp = s.querySelector('#gmd-new-folder');
+            const name = inp.value.trim();
+            if (!name) return;
+            addFolder(name);
+            inp.value = '';
+            draw();
+            renderFolders();
+            toast(L(`已新增文件夹：${name}`, `Added: ${name}`));
+          };
+        }
+      );
+    }
+
+    // ============ 3. SCROLL AREA ============
+    const scrollArea = el('main', undefined, 'gmd-scroll-area');
+
+    // Swipe prev/next bar
+    const swipeNav = el('div', undefined, 'gmd-swipe-nav');
+    const prevBtn = el('button', L('‹ 上一封', '‹ Prev'), 'gmd-swipe-btn');
+    prevBtn.type = 'button';
+    const swipeStatus = el('span', '');
+    const nextBtn = el('button', L('下一封 ›', 'Next ›'), 'gmd-swipe-btn');
+    nextBtn.type = 'button';
+    swipeNav.append(prevBtn, swipeStatus, nextBtn);
+
+    function stepMail(delta) {
+      const list = getFolderMails();
+      if (list.length <= 1) {
+        toast(L('当前文件夹只有 1 封邮件', 'Only 1 email in this folder'));
+        return;
+      }
+      const curIdx = Math.max(0, list.findIndex(x => x.id === m.id));
+      const nextIdx = (curIdx + delta + list.length) % list.length;
+      const target = list[nextIdx];
+      if (target && target.id !== m.id) {
+        onSelectMail(target, activeFolderId);
+      }
+    }
+    prevBtn.onclick = () => stepMail(-1);
+    nextBtn.onclick = () => stepMail(1);
+
+    function updateSwipeStatus() {
+      const list = getFolderMails();
+      const idx = list.findIndex(x => x.id === m.id);
+      const pos = idx >= 0 ? idx + 1 : 1;
+      swipeStatus.textContent = `${activeFolderLabel()} · ${pos} / ${Math.max(1, list.length)}${L('（左右滑动切换）', ' (swipe)')}`;
+      prevBtn.disabled = list.length <= 1;
+      nextBtn.disabled = list.length <= 1;
+    }
+
+    // Touch swipe left/right on scrollArea (avoid interfering with pinch-to-zoom)
+    let tsX = 0, tsY = 0, tsMulti = false;
+    scrollArea.addEventListener('touchstart', e => {
+      tsMulti = e.touches && e.touches.length > 1;
+      if (!e.touches || !e.touches[0]) return;
+      tsX = e.touches[0].clientX;
+      tsY = e.touches[0].clientY;
+    }, { passive: true });
+    scrollArea.addEventListener('touchend', e => {
+      if (tsMulti || !e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - tsX;
+      const dy = e.changedTouches[0].clientY - tsY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        stepMail(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // Subject Row (fixed 12px left, hide/expand right)
+    const subjectRow = el('div', undefined, 'gmd-subject-row');
+    const heading = el('h1', subjectStr, 'gmd-subject-text');
+    const toggleMetaBtn = el('button', metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide'), 'gmd-toggle-meta-btn');
+    toggleMetaBtn.type = 'button';
+    subjectRow.append(heading, toggleMetaBtn);
+
+    // 3-Row Meta Panel
+    const metaPanel = el('section', undefined, 'gmd-meta-panel' + (metaHidden ? ' is-hidden' : ''));
+    toggleMetaBtn.onclick = () => {
+      metaHidden = !metaHidden;
+      metaPanel.classList.toggle('is-hidden', metaHidden);
+      toggleMetaBtn.textContent = metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide');
+    };
+
+    function miniBtn(title, innerHtml, onClick, extraCls) {
+      const b = el('button', undefined, 'gmd-mini-btn' + (extraCls ? ' ' + extraCls : ''));
+      b.type = 'button';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.innerHTML = innerHtml;
+      b.onclick = onClick;
+      return b;
+    }
+
+    // Row 1: Sender
+    const row1 = el('div', undefined, 'gmd-meta-row');
+    const r1Left = el('div', undefined, 'gmd-meta-left');
+    const avatar = el('div', initialOf(sender.name), 'gmd-meta-avatar');
+    const r1Lines = el('div', undefined, 'gmd-meta-lines');
+    r1Lines.append(el('span', sender.name, 'gmd-meta-primary'), el('span', sender.email || (full.from || m.from || ''), 'gmd-meta-sub'));
+    r1Left.append(avatar, r1Lines);
+    const r1Actions = el('div', undefined, 'gmd-meta-actions');
+    const blockBtn = miniBtn(L('拒收', 'Block'), svg('<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M5.6 5.6l12.8 12.8" stroke="currentColor" stroke-width="1.9"/>', 13, 13), () => {
+      toast(L('拒收尚未接通。', 'Sender blocking is not connected yet.'));
+    });
+    const adBtn = miniBtn(L('这是广告', 'Ad'), L('广', 'Ad'), () => {
+      const nextVal = !getMeta(m).isAd;
+      updateMeta(m, { isAd: nextVal });
+      adBtn.classList.toggle('is-on', nextVal);
+      toast(nextVal ? L('已标记为广告', 'Marked as ad') : L('已取消广告标记', 'Unmarked ad'));
+    }, msgMeta.isAd ? 'is-on' : '');
+    const reportBtn = miniBtn(L('举报', 'Report'), svg('<path d="M4 21V5h11l1 2h4v9h-6l-1-2H6v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', 13, 13), () => {
+      toast(L('举报尚未接通。', 'Reporting is not connected yet.'));
+    });
+    r1Actions.append(blockBtn, adBtn, reportBtn);
+    row1.append(r1Left, r1Actions);
+
+    // Row 2: Recipient
+    const row2 = el('div', undefined, 'gmd-meta-row');
+    const r2Left = el('div', undefined, 'gmd-meta-left');
+    const r2Lines = el('div', undefined, 'gmd-meta-lines');
+    r2Lines.append(
+      el('span', L('收件人：', 'To: ') + recipient.name, 'gmd-meta-primary'),
+      el('span', recipient.email, 'gmd-meta-sub')
+    );
+    r2Left.append(r2Lines);
+    const r2Actions = el('div', undefined, 'gmd-meta-actions');
+    const remindBtn = miniBtn(L('加入提醒', 'Remind'), svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>', 13, 13), () => {
+      toast(L('提醒尚未接通。', 'Reminders are not connected yet.'));
+    });
+    const moveBtn = miniBtn(L('移动到文件夹', 'Move'), svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), openMoveSheet);
+    const printBtn = miniBtn(L('打印', 'Print'), svg('<path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6v-6z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), () => {
+      try { window.print(); } catch {}
+    });
+    r2Actions.append(remindBtn, moveBtn, printBtn);
+    row2.append(r2Left, r2Actions);
+
+    // Row 3: Time + Heart / Star / Color
+    const row3 = el('div', undefined, 'gmd-meta-row');
+    const r3Left = el('div', undefined, 'gmd-meta-left');
+    r3Left.append(el('span', L('时间：', 'Date: ') + dateStr, 'gmd-meta-sub'));
+    const r3Actions = el('div', undefined, 'gmd-meta-actions');
+    const heartBtn = miniBtn(L('爱心收藏', 'Favorite'), svg('<path d="M12 20s-7-4.5-9-8.5C1.5 8 4 5 7.5 5c2 0 3.5 1 4.5 2.5C13 6 14.5 5 16.5 5 20 5 22.5 8 21 11.5 19 15.5 12 20 12 20z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), () => {
+      const nextVal = !getMeta(m).fav;
+      updateMeta(m, { fav: nextVal });
+      heartBtn.classList.toggle('is-heart', nextVal);
+      toast(nextVal ? L('已爱心收藏', 'Favorited') : L('已取消收藏', 'Unfavorited'));
+    }, msgMeta.fav ? 'is-heart' : '');
+    const starBtn = miniBtn(L('星星标重点', 'Important'), svg('<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9L12 3z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), () => {
+      const nextVal = !getMeta(m).star;
+      updateMeta(m, { star: nextVal });
+      starBtn.classList.toggle('is-on', nextVal);
+      toast(nextVal ? L('已标星重点', 'Marked important') : L('已取消星标', 'Unstarred'));
+    }, msgMeta.star ? 'is-on' : '');
+    const colorBtn = miniBtn(L('自定义邮件颜色', 'Color mark'), svg('<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-1.5-.5-2 1-1.5 2.5-1.5h1.5a4 4 0 0 0 4-4C21.5 6.8 17.2 3 12 3z" stroke="currentColor" stroke-width="1.7"/>', 13, 13), openColorSheet);
+    r3Actions.append(heartBtn, starBtn, colorBtn);
+    row3.append(r3Left, r3Actions);
+
+    metaPanel.append(row1, row2, row3);
+
+    // Translation mode chip bar (hidden until translation available/loaded)
+    const transBar = el('div', undefined, 'gmd-trans-bar');
+    transBar.hidden = true;
+
+    // Body Card (Draggable + Pinch-to-Zoom 0.85x-2.5x)
+    const bodyCard = el('article', undefined, 'gmd-body-card');
+    bodyCard.setAttribute('draggable', 'true');
+    if (msgMeta.accentColor) bodyCard.style.borderColor = msgMeta.accentColor;
+
+    const zoomBadge = el('button', '100%', 'gmd-body-zoom-badge is-hidden');
+    zoomBadge.type = 'button';
+    const zoomWrap = el('div', undefined, 'gmd-body-zoom-wrap');
+    zoomWrap.append(bodyNode);
+
+    const translatedNode = el('div', undefined, 'gmd-translated-body');
+    translatedNode.hidden = true;
+    const bilingualDivider = el('div', L('── 以下为译文 ──', '── Translation ──'), 'gmd-bilingual-divider');
+    bilingualDivider.hidden = true;
+    zoomWrap.append(bilingualDivider, translatedNode);
+
+    // Attachments inline summary if present
+    if (Array.isArray(full.attachments) && full.attachments.length) {
+      const attBox = el('div', undefined, 'gmd-bilingual-divider');
+      attBox.textContent = L(`附件（${full.attachments.length}）：`, `Attachments (${full.attachments.length}): `) +
+        full.attachments.map(a => `${a.name} (${Math.ceil((a.size || 0) / 1024)} KB)`).join(' · ');
+      zoomWrap.append(attBox);
+    }
+
+    bodyCard.append(zoomBadge, zoomWrap);
+
+    function applyZoom(next) {
+      bodyScale = Math.max(0.85, Math.min(2.5, Math.round(next * 100) / 100));
+      zoomWrap.style.transform = `scale(${bodyScale})`;
+      zoomWrap.style.width = bodyScale > 1 ? `${100 / bodyScale}%` : '100%';
+      zoomBadge.textContent = `${Math.round(bodyScale * 100)}%`;
+      zoomBadge.classList.toggle('is-hidden', Math.abs(bodyScale - 1) < 0.02);
+    }
+    zoomBadge.onclick = () => { applyZoom(1); toast(L('正文已还原 100%', 'Zoom reset 100%')); };
+
+    let pinchDist = 0, pinchStartScale = 1;
+    const tDist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    bodyCard.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        e.stopPropagation();
+        pinchDist = tDist(e.touches[0], e.touches[1]);
+        pinchStartScale = bodyScale;
+      }
+    }, { passive: true });
+    bodyCard.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        applyZoom(pinchStartScale * (tDist(e.touches[0], e.touches[1]) / pinchDist));
+      }
+    }, { passive: false });
+    bodyCard.addEventListener('wheel', e => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        applyZoom(bodyScale + (e.deltaY < 0 ? 0.1 : -0.1));
+      }
+    }, { passive: false });
+    bodyCard.addEventListener('dblclick', () => {
+      if (Math.abs(bodyScale - 1) > 0.02) {
+        applyZoom(1);
+        toast(L('正文已还原 100%', 'Zoom reset 100%'));
+      }
+    });
+
+    scrollArea.append(swipeNav, subjectRow, metaPanel, transBar, bodyCard);
+
+    // Translation rendering & capsule wiring
+    function paintTranslation(mode) {
+      transState.mode = mode;
+      const showTrans = transState.translated && (mode === 'translated' || mode === 'both');
+      const showOrig = !transState.translated || mode === 'original' || mode === 'both';
+      heading.textContent = (showTrans && transState.titleText)
+        ? (mode === 'both' ? `${subjectStr} / ${transState.titleText}` : transState.titleText)
+        : subjectStr;
+      bodyNode.hidden = !showOrig;
+      bilingualDivider.hidden = !(mode === 'both' && transState.translated);
+      translatedNode.hidden = !showTrans;
+      langCapsule.setAttribute('data-lang', mode === 'translated' ? 'zh' : 'en');
+      transBar.querySelectorAll('.gmd-trans-chip').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.mode === mode);
+      });
+    }
+
+    function renderTransChips() {
+      transBar.hidden = false;
+      transBar.replaceChildren();
+      const defs = [
+        ['original', L('原文', 'Original')],
+        ['translated', L('译文', 'Translation')],
+        ['both', L('双语', 'Bilingual')]
+      ];
+      for (const [id, label] of defs) {
+        const b = el('button', label, 'gmd-trans-chip' + (transState.mode === id ? ' is-active' : ''));
+        b.type = 'button';
+        b.dataset.mode = id;
+        b.onclick = () => paintTranslation(id);
+        transBar.append(b);
+      }
+    }
+
+    async function runTranslation(switchToTranslated) {
+      if (transState.translated) {
+        paintTranslation(transState.mode === 'translated' ? 'original' : 'translated');
+        toast(transState.mode === 'translated' ? L('已切换译文视图', 'Translation view') : L('已切换原文视图', 'Original view'));
+        return;
+      }
+      if (!root.GoldyMailExtras || transState.loading) return;
+      transState.loading = true;
+      try {
+        const opts = translateOptions();
+        const target = zh ? 'zh' : 'en';
+        const origBody = bodies.text || bodyNode.textContent || '';
+        const [tRes, bRes] = await Promise.all([
+          root.GoldyMailExtras.translate(subjectStr, target, opts),
+          root.GoldyMailExtras.translate(origBody, target, opts)
+        ]);
+        if (getCurrentVersion() !== requestVersion || !heading.isConnected) return;
+        if (tRes.translated || bRes.translated) {
+          transState.translated = true;
+          transState.titleText = tRes.translated ? tRes.text : '';
+          transState.bodyText = bRes.translated ? bRes.text : '';
+          translatedNode.replaceChildren();
+          if (root.GoldyMailReading?.linkText) {
+            root.GoldyMailReading.linkText(translatedNode, transState.bodyText || origBody);
+          } else {
+            translatedNode.textContent = transState.bodyText || origBody;
+          }
+          renderTransChips();
+          paintTranslation(switchToTranslated ? 'translated' : 'original');
+          if (switchToTranslated) toast(L('已完成翻译', 'Translated'));
+        } else if (tRes.unavailable || bRes.unavailable) {
+          transState.unavailable = true;
+          if (switchToTranslated) toast(L('当前翻译服务暂不可用，已保留原文', 'Translation unavailable'));
+        } else if (switchToTranslated) {
+          toast(L('当前邮件无需翻译', 'No translation needed'));
+        }
+      } catch {
+        if (switchToTranslated) toast(L('翻译失败，已保留原文', 'Translation failed'));
+      } finally {
+        transState.loading = false;
+      }
+    }
+
+    langCapsule.onclick = () => void runTranslation(true);
+
+    // ============ 4. QUICK UTILITY BAR ============
+    const utilBar = el('section', undefined, 'gmd-util-bar');
+    utilBar.setAttribute('aria-label', L('快捷功能栏', 'Quick actions'));
+
+    const utilAllBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    utilAllBtn.type = 'button';
+    utilAllBtn.innerHTML = `${svg(ICON_PATHS.all, 14, 14)}<span class="gmd-card-label">${L('全部', 'All')}</span>`;
+    utilAllBtn.onclick = () => { if (editMode) { setEditMode(false); return; } openUtilLibrary(); };
+
+    const utilMid = el('div', undefined, 'gmd-middle-scroll');
+
+    const utilAddBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    utilAddBtn.type = 'button';
+    utilAddBtn.innerHTML = `${svg(ICON_PATHS.plus, 14, 14)}<span class="gmd-card-label">${L('新增', 'Add')}</span>`;
+    utilAddBtn.onclick = () => { setEditMode(false); openUtilLibrary(); };
+
+    utilBar.append(utilAllBtn, utilMid, utilAddBtn);
+
+    function renderUtils() {
+      const hidden = new Set(loadJson(UTIL_HIDDEN_KEY, []));
+      const visible = loadUtils().filter(u => !hidden.has(u.id));
+      utilMid.replaceChildren();
+      for (const u of visible) {
+        const label = zh ? u.zh : u.en;
+        const card = el('button', undefined, 'gmd-strip-card');
+        card.type = 'button';
+        card.innerHTML = `<span class="gmd-minus-badge" data-rm="${esc(u.id)}">−</span>${svg(ICON_PATHS[u.icon] || ICON_PATHS.box, 14, 14)}<span class="gmd-card-label">${esc(label)}</span>`;
+        attachLongPress(card);
+        card.addEventListener('click', e => {
+          if (e.target.dataset && e.target.dataset.rm) {
+            e.stopPropagation();
+            hidden.add(u.id);
+            saveJson(UTIL_HIDDEN_KEY, [...hidden]);
+            renderUtils();
+            toast(L(`已移除「${label}」，可在「新增」中加回`, `Hidden ${label}`));
+            return;
+          }
+          if (editMode) return;
+          promoteUtil(u.id);
+          renderUtils();
+          utilMid.scrollLeft = 0;
+          handleUtilAction(u.id, label);
+        });
+        utilMid.append(card);
+      }
+    }
+
+    function handleUtilAction(id, label) {
+      if (id === 'attach') openAttachSheet();
+      else if (id === 'note') openNoteSheet();
+      else if (id === 'save') openSaveSheet();
+      else if (id === 'translate') void runTranslation(true);
+      else if (id === 'format') openFormatSheet();
+      else if (id === 'remind') remindBtn.click();
+      else if (id === 'print') { try { window.print(); } catch {} }
+      else toast(L(`已打开「${label}」（已移至常用位）`, `Opened ${label}`));
+    }
+
+    // ============ 5. BOTTOM 4-BUTTON BAR ============
+    const bottomBar = el('footer', undefined, 'gmd-bottom-bar');
+    function makeBottomBtn(label, path, cls, onClick) {
+      const b = el('button', undefined, 'gmd-bottom-btn' + (cls ? ' ' + cls : ''));
+      b.type = 'button';
+      b.innerHTML = `${svg(path, 18, 18)}<span>${esc(label)}</span>`;
+      b.onclick = onClick;
+      return b;
+    }
+    bottomBar.append(
+      makeBottomBtn(L('回复', 'Reply'), '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 'is-primary', () => {
+        compose({ to: full.from || m.from || '', subject: 'Re: ' + subjectStr, body: buildComposeBody('') });
+      }),
+      makeBottomBtn(L('转发', 'Forward'), '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0-6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', '', () => {
+        compose({ subject: 'Fwd: ' + subjectStr, body: buildComposeBody(contentText) });
+      }),
+      makeBottomBtn(L('删除', 'Delete'), '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', 'is-danger', () => {
+        openSheet(
+          L('删除邮件', 'Delete message'),
+          `<div style="font-size:12px;color:var(--gmd-muted);">${L('此操作将把该邮件移出当前本地视图并返回列表（不会删除云端原件）。', 'Hide this message locally and return to list (server copy untouched).')}</div>
+           <button type="button" class="gmd-sheet-btn" id="gmd-confirm-del">${L('确认移出', 'Confirm')}</button>`,
+          s => {
+            s.querySelector('#gmd-confirm-del').onclick = () => {
+              const labels = Array.isArray(m.labelIds) ? m.labelIds : (m.labelIds = []);
+              if (!labels.includes('TRASH')) labels.push('TRASH');
+              closeSheet();
+              closeDetail();
+            };
+          }
+        );
+      }),
+      makeBottomBtn(L('更多', 'More'), '<circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/>', '', () => {
+        openSheet(
+          L('更多操作', 'More actions'),
+          `<button type="button" class="gmd-sheet-close" id="gmd-m-move" style="padding:10px;text-align:left;">${L('移动到文件夹', 'Move to folder')}</button>
+           <button type="button" class="gmd-sheet-close" id="gmd-m-save" style="padding:10px;text-align:left;">${L('保存 / 导出（PDF / PNG / HTML）', 'Save / Export')}</button>
+           <button type="button" class="gmd-sheet-close" id="gmd-m-new" style="padding:10px;text-align:left;">${L('写新邮件', 'Compose new')}</button>
+           <button type="button" class="gmd-sheet-close" id="gmd-m-trans" style="padding:10px;text-align:left;">${L('翻译 / 原文切换', 'Translate / Original')}</button>`,
+          s => {
+            s.querySelector('#gmd-m-move').onclick = openMoveSheet;
+            s.querySelector('#gmd-m-save').onclick = openSaveSheet;
+            s.querySelector('#gmd-m-new').onclick = () => { closeSheet(); compose({ body: buildComposeBody('') }); };
+            s.querySelector('#gmd-m-trans').onclick = () => { closeSheet(); void runTranslation(true); };
+          }
+        );
+      })
+    );
+
+    // ============ SHEETS ============
+    function openPaletteSheet() {
+      const curP = getComputedStyle(document.documentElement).getPropertyValue('--gmd-gold').trim() || '#e2b453';
+      const curS = getComputedStyle(document.documentElement).getPropertyValue('--gmd-bg-app').trim() || '#0d0d12';
+      openSheet(
+        L('Goldy Apps 色板设置', 'Goldy Apps Palette'),
+        `<div style="font-size:12px;color:var(--gmd-muted);">${L('主色调 = 邮箱主色，辅色调 = 邮箱背景：', 'Primary = accent, Secondary = background:')}</div>
+         <div class="gmd-palette-grid">
+           ${GOLDY_PALETTES.map(p => `<button type="button" class="gmd-palette-card" data-p="${p.primary}" data-s="${p.secondary}" data-a="${p.accent}"><span class="gmd-palette-swatches"><i style="background:${p.primary};"></i><i style="background:${p.secondary};"></i></span><span>${esc(p.name)}</span></button>`).join('')}
+         </div>
+         <div class="gmd-picker-row">
+           <label class="gmd-picker-box"><span>${L('主色调', 'Primary')}</span><input type="color" id="gmd-pick-p" value="${esc(curP)}"></label>
+           <label class="gmd-picker-box"><span>${L('辅色调', 'Background')}</span><input type="color" id="gmd-pick-s" value="${esc(curS)}"></label>
+         </div>`,
+        s => {
+          const pp = s.querySelector('#gmd-pick-p');
+          const ps = s.querySelector('#gmd-pick-s');
+          s.querySelectorAll('.gmd-palette-card').forEach(card => {
+            card.onclick = () => {
+              applyPalette(card.dataset.p, card.dataset.s, card.dataset.a);
+              pp.value = card.dataset.p;
+              ps.value = card.dataset.s;
+              toast(L(`已应用「${card.textContent.trim()}」`, 'Palette applied'));
+            };
+          });
+          pp.oninput = e => applyPalette(e.target.value, ps.value);
+          ps.oninput = e => applyPalette(pp.value, e.target.value);
+        }
+      );
+    }
+
+    function openMoveSheet() {
+      const custom = (folders || []);
+      const html = custom.length
+        ? custom.map(f => `<button type="button" class="gmd-sheet-close" style="text-align:left;padding:9px 12px;" data-mv="${esc(f.id)}">${esc(f.name)}</button>`).join('')
+        : `<div style="font-size:12px;color:var(--gmd-muted);">${L('暂无自定义文件夹，请先在第二排「新增」创建。', 'No custom folders yet.')}</div>`;
+      openSheet(L('移动到文件夹', 'Move to folder'), html, s => {
+        s.querySelectorAll('[data-mv]').forEach(b => {
+          b.onclick = () => {
+            moveMail(m, b.dataset.mv);
+            activeFolderId = 'f:' + b.dataset.mv;
+            renderFolders();
+            updateSwipeStatus();
+            closeSheet();
+            toast(L(`已移动到「${b.textContent}」`, `Moved to ${b.textContent}`));
+          };
+        });
+      });
+    }
+
+    function openColorSheet() {
+      openSheet(
+        L('自定义邮件颜色', 'Message Color'),
+        `<div class="gmd-color-row">${COLOR_MARKS.map(c => `<button type="button" class="gmd-color-dot" title="${esc(c.label)}" data-c="${esc(c.color)}" style="background:${esc(c.swatch)};"></button>`).join('')}</div>`,
+        s => {
+          s.querySelectorAll('.gmd-color-dot').forEach(dot => {
+            dot.onclick = () => {
+              const col = dot.dataset.c;
+              bodyCard.style.borderColor = col;
+              updateMeta(m, { accentColor: col });
+              closeSheet();
+              toast(L('已更新邮件标记颜色', 'Color updated'));
+            };
+          });
+        }
+      );
+    }
+
+    function openNoteSheet() {
+      const curNote = getMeta(m).note || '';
+      openSheet(
+        L('备注', 'Note'),
+        `<textarea class="gmd-sheet-textarea" id="gmd-note-box" rows="4" placeholder="${L('输入针对此邮件的备注…', 'Add a note for this email…')}">${esc(curNote)}</textarea>
+         <button type="button" class="gmd-sheet-btn" id="gmd-save-note">${L('保存备注', 'Save note')}</button>`,
+        s => {
+          s.querySelector('#gmd-save-note').onclick = () => {
+            const val = s.querySelector('#gmd-note-box').value;
+            updateMeta(m, { note: val });
+            closeSheet();
+            toast(L('备注已保存', 'Note saved'));
+          };
+        }
+      );
+    }
+
+    function openAttachSheet() {
+      const atts = Array.isArray(full.attachments) ? full.attachments : [];
+      const html = atts.length
+        ? atts.map(a => `<div class="gmd-lib-row"><span>${esc(a.name)}</span><span style="color:var(--gmd-muted);">${Math.ceil((a.size || 0) / 1024)} KB</span></div>`).join('')
+        : `<div style="font-size:12px;color:var(--gmd-muted);">${L('当前邮件暂无附件。', 'No attachments on this message.')}</div>`;
+      openSheet(L('附件管理', 'Attachments'), html);
+    }
+
+    function openFormatSheet() {
+      const pref = formatPrefs();
+      openSheet(
+        L('格式设置', 'Format'),
+        `<input class="gmd-sheet-input" id="gmd-fmt-name" value="${esc(pref.senderName)}" placeholder="${L('发件人名称', 'Display name')}">
+         <input class="gmd-sheet-input" id="gmd-fmt-sig" value="${esc(pref.signature)}" placeholder="${L('默认邮件签名', 'Email signature')}">
+         <button type="button" class="gmd-sheet-btn" id="gmd-save-fmt">${L('保存格式设置', 'Save format')}</button>`,
+        s => {
+          s.querySelector('#gmd-save-fmt').onclick = () => {
+            if (!formatKey || getCurrentVersion() !== requestVersion) return;
+            saveJson(formatKey, {
+              senderName: s.querySelector('#gmd-fmt-name').value.trim(),
+              signature: s.querySelector('#gmd-fmt-sig').value.trim()
+            });
+            closeSheet();
+            toast(L('格式设置已保存', 'Format saved'));
+          };
+        }
+      );
+    }
+
+    function openSaveSheet() {
+      openSheet(
+        L('保存到本地 / 导出', 'Save / Export'),
+        `<div style="font-size:12px;color:var(--gmd-muted);">${L('选择保存或导出格式：', 'Choose format:')}</div>
+         <button type="button" class="gmd-sheet-btn" id="gmd-exp-pdf">${L('保存 / 导出为 PDF', 'Save as PDF')}</button>
+         <button type="button" class="gmd-sheet-close" id="gmd-exp-png" style="padding:10px 12px;font-weight:600;">${L('保存为图片（PNG）', 'Save as PNG')}</button>
+         <button type="button" class="gmd-sheet-close" id="gmd-exp-html" style="padding:10px 12px;">${L('保存到本地（.html）', 'Save as .html')}</button>`,
+        s => {
+          s.querySelector('#gmd-exp-pdf').onclick = () => {
+            closeSheet();
+            toast(L('正在调用打印以另存为 PDF', 'Opening print dialog'));
+            setTimeout(() => { try { window.print(); } catch {} }, 220);
+          };
+          s.querySelector('#gmd-exp-png').onclick = () => {
+            const c = document.createElement('canvas');
+            c.width = 750; c.height = 540;
+            const cx = c.getContext('2d');
+            cx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--gmd-bg-app').trim() || '#0d0d12';
+            cx.fillRect(0, 0, c.width, c.height);
+            cx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--gmd-gold').trim() || '#e2b453';
+            cx.lineWidth = 3;
+            cx.strokeRect(24, 24, c.width - 48, c.height - 48);
+            cx.fillStyle = cx.strokeStyle;
+            cx.font = 'bold 26px sans-serif';
+            cx.fillText('Goldy Magic Mail', 52, 74);
+            cx.fillStyle = '#f5efe3';
+            cx.font = 'bold 21px sans-serif';
+            cx.fillText(subjectStr.slice(0, 34), 52, 130);
+            cx.fillStyle = '#a89f91';
+            cx.font = '17px sans-serif';
+            cx.fillText(`${L('发件人：', 'From: ')}${sender.name} ${sender.email}`.slice(0, 44), 52, 174);
+            cx.fillText(`${L('时间：', 'Date: ')}${dateStr}`, 52, 208);
+            cx.fillStyle = '#f5efe3';
+            cx.font = '18px sans-serif';
+            const txt = String(zoomWrap.innerText || contentText || '').replace(/\s+/g, ' ').trim();
+            for (let i = 0; i < 7; i++) {
+              const line = txt.slice(i * 34, (i + 1) * 34);
+              if (!line) break;
+              cx.fillText(line, 52, 266 + i * 32);
+            }
+            const a = document.createElement('a');
+            a.download = 'goldy-mail.png';
+            a.href = c.toDataURL('image/png');
+            a.click();
+            closeSheet();
+            toast(L('已导出 PNG 图片', 'Exported PNG'));
+          };
+          s.querySelector('#gmd-exp-html').onclick = () => {
+            const safeBody = esc(contentText || bodies.text || '').replace(/\n/g, '<br>');
+            const blob = new Blob([
+              `<!doctype html><meta charset="utf-8"><title>${esc(subjectStr)}</title>` +
+              `<h2>${esc(subjectStr)}</h2><p>${esc(sender.name)} ${esc(sender.email)}</p><p>${esc(dateStr)}</p><hr><div>${safeBody}</div>`
+            ], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.download = 'goldy-mail.html';
+            a.href = URL.createObjectURL(blob);
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            closeSheet();
+            toast(L('已保存本地 .html 文件', 'Saved .html'));
+          };
+        }
+      );
+    }
+
+    function openUtilLibrary() {
+      openSheet(
+        L('功能库增减（新增 / 移除）', 'Quick Actions Library'),
+        `<div style="font-size:11px;color:var(--gmd-muted);">${L('移除仅从滑动栏隐藏，随时可重新加回：', 'Hidden items remain available here:')}</div>
+         <div style="display:flex;flex-direction:column;gap:6px;" id="gmd-util-lib"></div>`,
+        s => {
+          const draw = () => {
+            const box = s.querySelector('#gmd-util-lib');
+            const hidden = new Set(loadJson(UTIL_HIDDEN_KEY, []));
+            box.replaceChildren();
+            for (const u of DEFAULT_UTILS) {
+              const on = !hidden.has(u.id);
+              const row = el('div', undefined, 'gmd-lib-row');
+              row.append(el('span', zh ? u.zh : u.en));
+              const tog = el('button', on ? L('显示中', 'Shown') : L('添加', 'Add'), 'gmd-lib-toggle' + (on ? ' is-on' : ''));
+              tog.type = 'button';
+              tog.onclick = () => {
+                if (hidden.has(u.id)) hidden.delete(u.id); else hidden.add(u.id);
+                saveJson(UTIL_HIDDEN_KEY, [...hidden]);
+                draw();
+                renderUtils();
+              };
+              row.append(tog);
+              box.append(row);
+            }
+          };
+          draw();
+        }
+      );
+    }
+
+    area.append(topBar, folderBar, scrollArea, utilBar, bottomBar, editBar, modalMask, toastEl);
+    renderFolders();
+    renderUtils();
+    updateSwipeStatus();
+    applyZoom(bodyScale);
+
+    // Pre-fetch translation quietly in background if available
+    void runTranslation(false);
+  }
+
+  root.GoldyMailDetailUI = { render, showLoading, clear };
+})(window);
