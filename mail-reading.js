@@ -47,7 +47,48 @@
    }
    if(Array.isArray(p.parts))for(const part of p.parts.slice(0,120))walk(part,depth+1);
   }
-  walk(full?.payload,0);return {html,text:cleanText(text)};
+  walk(full?.payload,0);return {html,text:cleanText(text),inlineImages:Array.isArray(full?.inlineImages)?full.inlineImages:[]};
  }
- root.GoldyMailReading={linkText,bodies,cleanText,cleanNodeText};
+ // Build safe DOM by copying nodes, never insert the original HTML into the live document.
+ function renderBody(full,content,lang='zh'){
+  const zh=lang==='zh',tr=(a,b)=>zh?a:b;
+  const html=typeof full.html==='string'&&full.html.trim()?full.html:(/^\s*(?:<!doctype html|<html[\s>]|<body[\s>]|<div[\s>]|<p[\s>])/i.test(content)||/<a\s+[^>]*href\s*=/i.test(content)?content:'');
+  const node=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
+  if(!html)return linkText(node('pre','mail-detail-text'),content);
+  const tpl=node('template');tpl.innerHTML=html;
+  const safe=node('div','mail-detail-html');
+  const allowed=new Set(['P','DIV','BR','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','TABLE','THEAD','TBODY','TR','TD','TH','PRE','CODE','A']);
+  const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','LINK','META','SVG','MATH','VIDEO','AUDIO','HEAD','NOSCRIPT']);
+  const inline=new Map();let size=0;
+  for(const a of (full.inlineImages||[]).slice(0,12)){
+   if(typeof a.cid!=='string'||a.cid.length>300||!/^image\/(png|jpeg|gif|webp)$/.test(a.mime)||typeof a.data!=='string'||a.data.length>350000||!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data)||size+a.data.length>700000)continue;
+   size+=a.data.length;inline.set(a.cid.replace(/^<|>$/g,''),'data:'+a.mime+';base64,'+a.data);
+  }
+  function image(src,alt){const img=node('img');img.alt=alt;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.style.maxWidth='100%';img.style.height='auto';img.src=src;return img}
+  let count=0;
+  function copy(src,dest,depth=0){if(depth>60)return;for(const n of src.childNodes){
+   if(++count>20000)return;
+   if(n.nodeType===3){dest.append(document.createTextNode(cleanNodeText(n.textContent)));continue}
+   if(n.nodeType!==1||blocked.has(n.tagName))continue;
+   if(n.tagName==='IMG'){
+    const raw=n.getAttribute('src')||'',alt=cleanNodeText(n.getAttribute('alt')||'').slice(0,300),cid=raw.startsWith('cid:')?raw.slice(4):'';
+    if(cid&&inline.has(cid)){dest.append(image(inline.get(cid),alt));continue}
+    let u;try{u=new URL(raw)}catch{}
+    // External images may track the reader: explicit per-image action only, never auto-load.
+    if(u&&u.protocol==='https:'&&!u.username&&!u.password){
+     const b=node('button');b.type='button';b.dataset.mailRemoteImage='1';b.textContent=alt||tr('加载外部图片','Load external image');
+     b.addEventListener('click',()=>{if(!confirm(tr('加载外部图片可能向发件方透露访问时间和网络信息。继续？','Loading external images may disclose access time and network information. Continue?')))return;const img=image(u.href,alt);img.addEventListener('error',()=>img.replaceWith(b),{once:true});b.replaceWith(img)});
+     dest.append(b);
+    }else if(alt)dest.append(document.createTextNode(alt));continue;
+   }
+   if(!allowed.has(n.tagName)){copy(n,dest,depth+1);continue}
+   const out=node(n.tagName.toLowerCase());if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href'));if(['http:','https:','mailto:'].includes(u.protocol)&&!u.username&&!u.password){out.href=u.href;out.target='_blank';out.rel='noopener noreferrer'}}catch{}}
+   copy(n,out,depth+1);dest.append(out)
+  }}
+  copy(tpl.content,safe);
+  if(!safe.textContent.trim()&&!safe.querySelector('img,[data-mail-remote-image]')&&full.text)return linkText(node('pre','mail-detail-text'),full.text);
+  return safe;
+ }
+ root.GoldyMailReading={linkText,bodies,cleanText,cleanNodeText,renderBody};
 })(window);
+
