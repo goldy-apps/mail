@@ -1,4 +1,4 @@
-/* Goldy Magic Mail — Interactive Detail UI (v20261221-0819)
+/* Goldy Magic Mail — Interactive Detail UI (v20261222-1101)
  * Strictly scoped to #mailDetail.gmd-shell so list view, shared chrome, and binding views stay untouched.
  */
 :root {
@@ -72,6 +72,7 @@ body.mail-reading.gmd-active #app {
   border: 0 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
   touch-action: manipulation;
   pointer-events: none;
 }
@@ -272,7 +273,10 @@ body.mail-reading.gmd-active #app {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow-x: hidden;
+  min-height: 0;
 }
+#mailDetail.gmd-shell .gmd-scroll-area > * { flex-shrink: 0; }
 
 #mailDetail.gmd-shell .gmd-swipe-nav {
   display: flex;
@@ -505,7 +509,11 @@ body.mail-reading.gmd-active #app {
   border: 0 !important;
   border-radius: 0 !important;
   padding: 6px 2px 20px;
-  overflow: auto;
+  overflow: visible;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  box-shadow: none !important;
   touch-action: pan-x pan-y;
   position: relative;
   min-height: 120px;
@@ -567,8 +575,7 @@ body.mail-reading.gmd-active #app {
   color: var(--gmd-text);
 }
 #mailDetail.gmd-shell .gmd-body-zoom-badge {
-  position: sticky;
-  top: 0;
+  position: relative;
   float: right;
   font-size: 10px;
   padding: 2px 7px;

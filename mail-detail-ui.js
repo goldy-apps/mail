@@ -1,4 +1,4 @@
-/* Goldy Magic Mail — Interactive Detail UI Controller (v20261221-0819)
+/* Goldy Magic Mail — Interactive Detail UI Controller (v20261222-1101)
  * Wires the finalized detail preview shell directly to real Gmail / QQ Mail data & callbacks.
  */
 (function (root) {
@@ -687,7 +687,7 @@
     }
 
     // ============ 3. SCROLL AREA ============
-    const scrollArea = el('main', undefined, 'gmd-scroll-area');
+    const scrollArea = el('div', undefined, 'gmd-scroll-area');
 
     // Swipe prev/next bar
     const swipeNav = el('div', undefined, 'gmd-swipe-nav');
@@ -875,8 +875,9 @@
 
     function applyZoom(next) {
       bodyScale = Math.max(0.85, Math.min(2.5, Math.round(next * 100) / 100));
-      zoomWrap.style.transform = `scale(${bodyScale})`;
-      zoomWrap.style.width = bodyScale > 1 ? `${100 / bodyScale}%` : '100%';
+      zoomWrap.style.transform = 'none';
+      zoomWrap.style.zoom = String(bodyScale);
+      zoomWrap.style.width = `${100 / bodyScale}%`;
       zoomBadge.textContent = `${Math.round(bodyScale * 100)}%`;
       zoomBadge.classList.toggle('is-hidden', Math.abs(bodyScale - 1) < 0.02);
     }
