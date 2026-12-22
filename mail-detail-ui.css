@@ -343,13 +343,7 @@ body.mail-reading.gmd-active #app {
   border-radius: 0 !important;
   background: transparent !important;
 }
-#mailDetail.gmd-shell .gmd-meta-panel.is-hidden,
-#mailDetail.gmd-shell .gmd-subject-text.is-hidden { display: none !important; }
-#mailDetail.gmd-shell .gmd-subject-row.is-meta-collapsed {
-  justify-content: flex-end !important;
-  min-height: 0 !important;
-  padding: 2px 12px !important;
-}
+#mailDetail.gmd-shell .gmd-meta-panel.is-hidden { display: none !important; }
 #mailDetail.gmd-shell .gmd-meta-row {
   display: flex;
   align-items: center;

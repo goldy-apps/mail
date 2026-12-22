@@ -777,19 +777,18 @@
     }, { passive: true });
 
     // Subject Row (fixed 12px left, hide/expand right)
-    const subjectRow = el('div', undefined, 'gmd-subject-row' + (metaHidden ? ' is-meta-collapsed' : ''));
-    const heading = el('h1', subjectStr, 'gmd-subject-text' + (metaHidden ? ' is-hidden' : ''));
+    const subjectRow = el('div', undefined, 'gmd-subject-row');
+    const hasDetailAtts = Boolean((Array.isArray(full?.attachments) && full.attachments.length) || (Array.isArray(m?.attachments) && m.attachments.length));
+    const heading = el('h1', subjectStr + (hasDetailAtts ? ' 📎' : ''), 'gmd-subject-text');
     const toggleMetaBtn = el('button', metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide'), 'gmd-toggle-meta-btn');
     toggleMetaBtn.type = 'button';
     toggleMetaBtn.setAttribute('aria-expanded', String(!metaHidden));
     subjectRow.append(heading, toggleMetaBtn);
 
-    // 3-Row Meta Panel
+    // 3-Row Meta Panel (发件人 / 收件人 / 时间): hidden by default on every mail open
     const metaPanel = el('section', undefined, 'gmd-meta-panel' + (metaHidden ? ' is-hidden' : ''));
     toggleMetaBtn.onclick = () => {
       metaHidden = !metaHidden;
-      subjectRow.classList.toggle('is-meta-collapsed', metaHidden);
-      heading.classList.toggle('is-hidden', metaHidden);
       metaPanel.classList.toggle('is-hidden', metaHidden);
       toggleMetaBtn.textContent = metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide');
       toggleMetaBtn.setAttribute('aria-expanded', String(!metaHidden));
@@ -870,7 +869,16 @@
     r3Actions.append(heartBtn, starBtn, colorBtn);
     row3.append(r3Left, r3Actions);
 
-    metaPanel.append(row1, row2, row3);
+    const msgAtts = Array.isArray(full?.attachments) && full.attachments.length ? full.attachments : (Array.isArray(m?.attachments) ? m.attachments : []);
+    if (msgAtts.length) {
+      const attRow = el('div', undefined, 'gmd-meta-row gmd-meta-att-row');
+      const attLeft = el('div', undefined, 'gmd-meta-left');
+      attLeft.append(el('span', L('附件：', 'Files: ') + msgAtts.map(a => '📎 ' + (a.name || a.filename || L('附件', 'File'))).join(' · '), 'gmd-meta-sub'));
+      attRow.append(attLeft);
+      metaPanel.append(row1, row2, row3, attRow);
+    } else {
+      metaPanel.append(row1, row2, row3);
+    }
 
     // Translation mode chip bar (hidden until translation available/loaded)
     const transBar = el('div', undefined, 'gmd-trans-bar');
@@ -1533,10 +1541,123 @@
   function syncTheme() {
     try {
       const saved = loadJson(PALETTE_KEY, null);
-      if (saved && saved.primary) applyPalette(saved.primary, saved.secondary, saved.grad2);
-      else if (typeof applyPalette === 'function') applyPalette(GOLDY_PALETTES[0].primary, GOLDY_PALETTES[0].secondary, GOLDY_PALETTES[0].grad2);
+      const p = (saved && saved.primary) ? saved : GOLDY_PALETTES[0];
+      applyPalette(p.primary, p.secondary, p.grad2);
+      const rs = document.documentElement.style;
+      if (p.secondary) {
+        rs.setProperty('--paper', p.secondary);
+        rs.setProperty('--gh-bg', p.secondary);
+      }
+      if (p.primary) rs.setProperty('--gold', p.primary);
     } catch {}
   }
   syncTheme();
-  root.GoldyMailDetailUI = { render, renderFolderBar, showLoading, clear, syncTheme };
+
+  function renderTopBar(bar, opts = {}) {
+    const zh = opts.lang !== 'en';
+    const L = (z, e) => (zh ? z : e);
+    bar.className = 'gmd-top-bar goldy-shared-topbar';
+    bar.replaceChildren();
+    const mkBtn = (title, path, fn, cls) => {
+      const b = el('button', undefined, 'gmd-icon-btn' + (cls ? ' ' + cls : ''));
+      b.type = 'button';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.innerHTML = svg(path, 16, 16);
+      b.onclick = () => fn && fn(b);
+      return b;
+    };
+    const backBtn = mkBtn(L('返回', 'Back'), '<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', opts.onBack);
+    const langCap = el('div', undefined, 'gmd-lang-capsule');
+    langCap.setAttribute('role', 'switch');
+    langCap.setAttribute('aria-label', L('中英文翻译切换', 'Toggle translation'));
+    langCap.setAttribute('data-lang', opts.langOn ? 'zh' : 'en');
+    langCap.innerHTML = '<div class="gmd-lang-thumb"></div><span class="gmd-l-zh">中</span><span class="gmd-l-en">A</span>';
+    langCap.onclick = () => opts.onTranslate?.(langCap);
+
+    const speakBtn = mkBtn(L('朗读', 'Read aloud'), '<path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', opts.onSpeak, 'gmd-speak-btn');
+    const folderBtn = mkBtn(L('文件夹栏', 'Folders'), '<path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', opts.onFolders, 'gmd-folder-toggle-btn is-open');
+    const shareBtn = mkBtn(L('分享', 'Share'), '<path d="M12 4v11M8 8l4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', opts.onShare);
+    const themeBtn = mkBtn(L('色板设置', 'Palette'), '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-1.5-.5-2 1-1.5 2.5-1.5h1.5a4 4 0 0 0 4-4C21.5 6.8 17.2 3 12 3z" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="11" r="1.2" fill="currentColor"/><circle cx="11" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/>', () => {
+      if (opts.onPalette) opts.onPalette();
+      else openSharedPaletteSheet(zh);
+    });
+    const replyBtn = mkBtn(L('一键回复', 'Reply'), '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', opts.onReply);
+    const composeBtn = mkBtn(L('写新邮件', 'Compose'), '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', opts.onCompose);
+    const fwdBtn = mkBtn(L('一键转发', 'Forward'), '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0-6 6v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>', opts.onForward);
+    bar.append(backBtn, langCap, speakBtn, folderBtn, shareBtn, themeBtn, replyBtn, composeBtn, fwdBtn);
+  }
+
+  function openSharedPaletteSheet(zh) {
+    const existing = document.getElementById('goldySharedPaletteMask');
+    if (existing) existing.remove();
+    const mask = el('div', undefined, 'gmd-modal-mask');
+    mask.id = 'goldySharedPaletteMask';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,0.36);display:flex;align-items:flex-end;justify-content:center;';
+    const sheet = el('div', undefined, 'gmd-sheet');
+    sheet.style.cssText = 'width:100%;max-width:780px;background:var(--gmd-bg-app,#fcf7eb);color:var(--gmd-text,#1f1910);border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px);';
+    const head = el('div', undefined, 'gmd-sheet-head');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;';
+    const closeB = el('button', zh ? '关闭' : 'Close');
+    closeB.type = 'button';
+    closeB.style.cssText = 'border:1px solid var(--gmd-border-soft,#d7c7a4);background:var(--gmd-card-bg,#fff);color:var(--gmd-btn-text,#1f1910);border-radius:8px;padding:4px 10px;';
+    closeB.onclick = () => mask.remove();
+    head.append(el('span', zh ? '色板设置' : 'Palette'), closeB);
+    const grid = el('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;';
+    for (const p of GOLDY_PALETTES) {
+      const card = el('button');
+      card.type = 'button';
+      card.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;border:1px solid var(--gmd-border-soft,#ddd);background:${p.secondary};color:${p.secondary === '#141418' ? '#f5efe3' : '#1f1910'};font-size:12px;font-weight:600;`;
+      const dot = el('span');
+      dot.style.cssText = `width:22px;height:22px;border-radius:50%;background:${p.primary};display:block;`;
+      card.append(dot, el('span', p.name));
+      card.onclick = () => {
+        applyPalette(p.primary, p.secondary, p.grad2);
+        syncTheme();
+        mask.remove();
+      };
+      grid.append(card);
+    }
+    sheet.append(head, grid);
+    mask.append(sheet);
+    mask.onclick = e => { if (e.target === mask) mask.remove(); };
+    document.body.append(mask);
+  }
+
+  function renderUtilBar(bar, opts = {}) {
+    const zh = opts.lang !== 'en';
+    const L = (z, e) => (zh ? z : e);
+    bar.className = 'gmd-util-bar goldy-shared-utilbar';
+    bar.replaceChildren();
+    const allBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    allBtn.type = 'button';
+    allBtn.innerHTML = `${svg(ICON_PATHS.all, 14, 14)}<span class="gmd-card-label">${L('全部', 'All')}</span>`;
+    allBtn.onclick = () => opts.onAll?.();
+
+    const mid = el('div', undefined, 'gmd-middle-scroll');
+    const order = loadJson(UTIL_ORDER_KEY, []);
+    const items = DEFAULT_UTILS.slice();
+    if (Array.isArray(order) && order.length) {
+      items.sort((a, b) => {
+        const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+        if (ia === -1 && ib === -1) return 0; if (ia === -1) return 1; if (ib === -1) return -1; return ia - ib;
+      });
+    }
+    for (const u of items) {
+      const c = el('button', undefined, 'gmd-strip-card');
+      c.type = 'button';
+      c.innerHTML = `${svg(ICON_PATHS[u.icon] || ICON_PATHS.star, 14, 14)}<span class="gmd-card-label">${zh ? u.zh : u.en}</span>`;
+      c.onclick = () => opts.onAction?.(u.id, c);
+      mid.append(c);
+    }
+
+    const addBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
+    addBtn.type = 'button';
+    addBtn.innerHTML = `${svg(ICON_PATHS.plus, 14, 14)}<span class="gmd-card-label">${L('新增', 'Add')}</span>`;
+    addBtn.onclick = () => opts.onAdd?.();
+    bar.append(allBtn, mid, addBtn);
+  }
+
+  root.GoldyMailDetailUI = { render, renderFolderBar, renderTopBar, renderUtilBar, showLoading, clear, syncTheme };
 })(window);

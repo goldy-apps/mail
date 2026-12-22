@@ -1663,15 +1663,7 @@ header [data-goldy-header-anchor] {
   color: var(--gmd-btn-text, #2c2314) !important;
   border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.28)) !important;
 }
-#mailWorkspace #sortBar button.active,
-#composeWorkspace .gmc-send-btn,
-#attachmentWorkspace .gfm-tab.is-active,
-#attachmentWorkspace .gfm-pill.is-active,
-#attachmentWorkspace .gfm-bot-chip.is-on {
-  background: var(--gmd-primary, #89672e) !important;
-  color: #ffffff !important;
-  border-color: var(--gmd-primary, #89672e) !important;
-}
+
 #composeWorkspace .gmc-title,
 #attachmentWorkspace .gfm-title,
 #mailWorkspace #listTitle {
@@ -1774,4 +1766,320 @@ body.compose-active #nav {
 .mail-home-folders .goldy-folder-count {
   font-size: 10px !important;
   opacity: 0.78 !important;
+}
+
+/* === v20261223-0814: True 1:1 reader chrome (top 2 rows + bottom 2 rows), fix invisible white-on-mint text, show #nav everywhere === */
+
+/* 1. Sync full-page & top status bar / header / bottom #nav background to user palette (no beige strip mismatch) */
+html,
+body,
+header,
+#app,
+#mailWorkspace,
+#attachmentWorkspace.gfm-shell,
+#composeWorkspace:not([hidden]),
+#aiWorkspace:not([hidden]) {
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+}
+
+/* 2. Always keep #nav (bottom row 2) visible above Attachments, Compose, Home, Favorites, AI & match palette */
+html body > #nav[data-goldy-main-nav]:not([hidden]),
+body.compose-active #nav,
+body.gmd-active #nav {
+  display: grid !important;
+  visibility: visible !important;
+  z-index: 990 !important;
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+  border-top: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.2)) !important;
+}
+html body > #nav button {
+  color: var(--gmd-muted, #5c5346) !important;
+}
+html body > #nav button[aria-current="page"] {
+  color: var(--gmd-btn-text, var(--gmd-primary, #1f1910)) !important;
+  font-weight: 700 !important;
+}
+
+/* 3. Seat Attachments & Compose flush above #nav (exactly like Reader bottom row 1 + row 2) */
+#app #attachmentWorkspace.gfm-shell:not([hidden]),
+#app #composeWorkspace:not([hidden]) {
+  position: fixed !important;
+  inset: 0 !important;
+  bottom: 0 !important;
+  z-index: 920 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding-bottom: calc(var(--goldy-nav-space, 56px) + env(safe-area-inset-bottom, 0px)) !important;
+  overflow: hidden !important;
+}
+
+/* 4. Unify button shape to match Reader (10px rounded compact cards, NO puffy 999px pills) */
+#composeWorkspace .gmc-icon-btn,
+#composeWorkspace .gmc-send-btn,
+#composeWorkspace .gmc-chip,
+#attachmentWorkspace .gfm-tab,
+#attachmentWorkspace .gfm-upload-btn,
+#attachmentWorkspace .gfm-pill,
+#attachmentWorkspace .gfm-bot-chip,
+#mailWorkspace #sortBar button {
+  border-radius: 10px !important;
+  border: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.24)) !important;
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.85)) !important;
+  color: var(--gmd-btn-text, #1f1910) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+/* 5. Fix invisible white-on-light-green active buttons: use high-contrast reader-style active tint + dark --gmd-btn-text */
+#mailWorkspace #sortBar button.active,
+#composeWorkspace .gmc-send-btn,
+#attachmentWorkspace .gfm-tab.is-active,
+#attachmentWorkspace .gfm-upload-btn,
+#attachmentWorkspace .gfm-pill.is-active,
+#attachmentWorkspace .gfm-bot-chip.is-on {
+  background: color-mix(in srgb, var(--gmd-primary, #89672e) 24%, var(--gmd-card-bg, #ffffff)) !important;
+  border: 1.5px solid var(--gmd-primary, #89672e) !important;
+  color: var(--gmd-btn-text, #1f1910) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Compact bottom bar alignment flush on top of #nav */
+#attachmentWorkspace .gfm-botbar,
+#composeWorkspace .gmc-botbar {
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
+  padding: 6px 8px !important;
+  gap: 5px !important;
+  border-top: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.16)) !important;
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+}
+#attachmentWorkspace .gfm-top1,
+#composeWorkspace .gmc-topbar {
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 6px !important;
+  border-bottom: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.14)) !important;
+}
+#composeWorkspace .gmc-scroll,
+#attachmentWorkspace .gfm-scroll {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+/* === v20261223-0819: 1:1 IDENTICAL shared top bar (9 icons) + folder bar + bottom util bar (icon+label cards) === */
+.goldy-shared-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 4px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+}
+.goldy-shared-topbar .gmd-icon-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  min-width: 28px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.22)) !important;
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.85)) !important;
+  color: var(--gmd-btn-icon, var(--gmd-btn-text, #1f1910)) !important;
+  flex-shrink: 0 !important;
+}
+.goldy-shared-topbar .gmd-lang-capsule {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 58px !important;
+  min-width: 58px !important;
+  height: 32px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
+  background: #f3efe4 !important;
+  border: 1px solid #9f8656 !important;
+  color: #2c2314 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+.goldy-shared-topbar .gmd-lang-thumb {
+  position: absolute !important;
+  top: 2px !important;
+  bottom: 2px !important;
+  width: 26px !important;
+  border-radius: 999px !important;
+  background: #89672e !important;
+  transition: transform 0.2s ease !important;
+  left: 2px !important;
+}
+.goldy-shared-topbar .gmd-lang-capsule[data-lang="en"] .gmd-lang-thumb {
+  transform: translateX(26px) !important;
+}
+.goldy-shared-topbar .gmd-lang-capsule span {
+  position: relative !important;
+  z-index: 1 !important;
+  width: 18px !important;
+  text-align: center !important;
+}
+.goldy-shared-topbar .gmd-lang-capsule[data-lang="zh"] .gmd-l-zh,
+.goldy-shared-topbar .gmd-lang-capsule[data-lang="en"] .gmd-l-en {
+  color: #ffffff !important;
+}
+
+.goldy-shared-utilbar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px 8px 6px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+  margin-top: auto !important;
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+  border-top: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.14)) !important;
+}
+.goldy-shared-utilbar .gmd-middle-scroll {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.goldy-shared-utilbar .gmd-middle-scroll::-webkit-scrollbar { display: none !important; }
+.goldy-shared-utilbar .gmd-strip-card {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 48px !important;
+  height: 44px !important;
+  padding: 4px 8px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.22)) !important;
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.85)) !important;
+  color: var(--gmd-btn-text, #1f1910) !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  gap: 2px !important;
+}
+.goldy-shared-utilbar .gmd-strip-card svg {
+  color: var(--gmd-btn-icon, var(--gmd-primary, #89672e)) !important;
+}
+
+/* === v20261223-0820: Strict global theme unification — NO white/black patches, NO invisible text === */
+html,
+body,
+header,
+#app,
+#mailWorkspace,
+#mailListScroll,
+#attachmentWorkspace,
+#attachmentWorkspace .gfm-scroll,
+#composeWorkspace,
+#composeWorkspace .gmc-scroll,
+#aiWorkspace,
+.mail-row,
+.mail-row-wrap,
+.empty,
+.gfm-empty,
+.gfm-card {
+  background-color: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+  color: var(--gmd-text, #1f1910) !important;
+  border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.2)) !important;
+}
+.mail-row .mail-row-subject,
+.mail-row.is-unread .mail-row-subject,
+.mail-row .mail-open,
+#mailWorkspace #listTitle,
+#mailWorkspace #count,
+#mailWorkspace #homeTranslate,
+#sortBar button,
+.gfm-card-name,
+.gfm-title,
+.gmc-title,
+.gmc-from-val,
+.gmc-field input,
+.gmc-body {
+  color: var(--gmd-text, var(--gmd-btn-text, #1f1910)) !important;
+}
+.mail-row-foot small,
+.gfm-card-sub,
+.gmc-label,
+.muted,
+#mailListScroll #version {
+  color: var(--gmd-muted, #5c5346) !important;
+}
+.mail-row-foot :is(.star, .heart) {
+  color: var(--gmd-btn-icon, var(--gmd-primary, #89672e)) !important;
+}
+#mailWorkspace #sortBar,
+#mailWorkspace .album-filters {
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+  border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.2)) !important;
+}
+#mailWorkspace #sortBar button,
+#mailWorkspace #homeTranslate,
+#composeWorkspace .gmc-icon-btn,
+#composeWorkspace .gmc-chip,
+#attachmentWorkspace .gfm-tab,
+#attachmentWorkspace .gfm-pill,
+#attachmentWorkspace .gfm-bot-chip,
+#attachmentWorkspace .gfm-upload-btn,
+#attachmentWorkspace .gfm-act-btn {
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.72)) !important;
+  color: var(--gmd-btn-text, var(--gmd-text, #1f1910)) !important;
+  border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.24)) !important;
+}
+#mailWorkspace #sortBar button.active,
+#mailWorkspace #homeTranslate.active,
+#composeWorkspace .gmc-send-btn,
+#attachmentWorkspace .gfm-tab.is-active,
+#attachmentWorkspace .gfm-pill.is-active,
+#attachmentWorkspace .gfm-bot-chip.is-on,
+#attachmentWorkspace .gfm-upload-btn {
+  background: color-mix(in srgb, var(--gmd-primary, #89672e) 24%, var(--gmd-card-bg, var(--gmd-bg-app, #ffffff))) !important;
+  color: var(--gmd-btn-text, var(--gmd-text, #1f1910)) !important;
+  border: 1.5px solid var(--gmd-primary, #89672e) !important;
+}
+
+/* === v20261223-0825: List row time + attachment clip + rich HTML body tables/links/images === */
+.mail-row-attach {
+  font-size: 13px;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+.mail-row-time {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--gmd-muted, #6f6a60) !important;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+.mail-detail-html {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.mail-detail-html img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+.mail-detail-html table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+.mail-detail-html a {
+  color: var(--gmd-accent-link, #1d5fd6);
+  text-decoration: underline;
 }

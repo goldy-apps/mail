@@ -59,7 +59,7 @@
   if(!html)return linkText(node('pre','mail-detail-text'),content);
   const tpl=node('template');tpl.innerHTML=html;
   const safe=node('div','mail-detail-html');
-  const allowed=new Set(['P','DIV','BR','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','TABLE','THEAD','TBODY','TR','TD','TH','PRE','CODE','A']);
+  const allowed=new Set(['P','DIV','SPAN','FONT','BR','HR','B','STRONG','I','EM','U','S','STRIKE','SMALL','SUB','SUP','CENTER','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','H5','H6','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','PRE','CODE','A']);
   const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','LINK','META','SVG','MATH','VIDEO','AUDIO','HEAD','NOSCRIPT']);
   const inline=new Map();let size=0;
   for(const a of (full.inlineImages||[]).slice(0,12)){
@@ -73,18 +73,48 @@
    if(n.nodeType===3){dest.append(document.createTextNode(cleanNodeText(n.textContent)));continue}
    if(n.nodeType!==1||blocked.has(n.tagName))continue;
    if(n.tagName==='IMG'){
-    const raw=n.getAttribute('src')||'',alt=cleanNodeText(n.getAttribute('alt')||'').slice(0,300),cid=raw.startsWith('cid:')?raw.slice(4):'';
+    // Do not request invisible or explicit tracking-size images. Normal pictures remain automatic.
+    const imageStyle=n.getAttribute('style')||'';
+    const dimension=name=>{
+     const css=imageStyle.match(new RegExp('(?:^|;)\\s*'+name+'\\s*:\\s*(\\d+(?:\\.\\d+)?)(?:px)?\\s*(?:!important\\s*)?(?:;|$)','i'));
+     const attr=(n.getAttribute(name)||'').trim();
+     return css?Number(css[1]):/^\d+(?:\.\d+)?(?:px)?$/i.test(attr)?parseFloat(attr):NaN;
+    };
+    const w=dimension('width'),h=dimension('height');
+    if(n.hasAttribute('hidden')||/(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?)(?:\s*!important)?\s*(?:;|$)/i.test(imageStyle)||w===0||h===0||(w<=1&&h<=1))continue;
+    const raw=(n.getAttribute('src')||'').trim(),alt=cleanNodeText(n.getAttribute('alt')||'').slice(0,300),cid=raw.startsWith('cid:')?raw.slice(4).replace(/^<|>$/g,''):'';
     if(cid&&inline.has(cid)){dest.append(image(inline.get(cid),alt));continue}
+    if(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(raw)&&raw.length<450000){dest.append(image(raw.replace(/\s+/g,''),alt));continue}
     let u;try{u=new URL(raw)}catch{}
-    // External images may track the reader: explicit per-image action only, never auto-load.
-    if(u&&u.protocol==='https:'&&!u.username&&!u.password){
-     const b=node('button');b.type='button';b.dataset.mailRemoteImage='1';b.textContent=alt||tr('加载外部图片','Load external image');
-     b.addEventListener('click',()=>{if(!confirm(tr('加载外部图片可能向发件方透露访问时间和网络信息。继续？','Loading external images may disclose access time and network information. Continue?')))return;const img=image(u.href,alt);img.addEventListener('error',()=>img.replaceWith(b),{once:true});b.replaceWith(img)});
-     dest.append(b);
+    if(u&&(u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password){
+     const img=image(u.href,alt);
+     img.addEventListener('error',()=>{if(alt)img.replaceWith(document.createTextNode(alt));else img.remove();},{once:true});
+     dest.append(img);
     }else if(alt)dest.append(document.createTextNode(alt));continue;
    }
    if(!allowed.has(n.tagName)){copy(n,dest,depth+1);continue}
-   const out=node(n.tagName.toLowerCase());if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href'));if(['http:','https:','mailto:'].includes(u.protocol)&&!u.username&&!u.password){out.href=u.href;out.target='_blank';out.rel='noopener noreferrer'}}catch{}}
+   const out=node(n.tagName.toLowerCase());
+   // Preserve safe inline presentation styles (red/green text highlights, bg strips, alignment, borders, spacing)
+   const rawStyle=n.getAttribute('style')||'';
+   if(rawStyle){
+    const safeProps=new Set(['color','background','background-color','font-weight','font-style','text-decoration','text-align','font-size','line-height','padding','padding-top','padding-right','padding-bottom','padding-left','margin','margin-top','margin-right','margin-bottom','margin-left','border','border-top','border-bottom','border-left','border-right','border-radius','border-collapse','vertical-align','width','max-width']);
+    const kept=[];
+    for(const decl of rawStyle.split(';')){
+     const idx=decl.indexOf(':');if(idx<=0)continue;
+     const prop=decl.slice(0,idx).trim().toLowerCase();
+     const val=decl.slice(idx+1).trim();
+     if(!safeProps.has(prop))continue;
+     if(/url\(|expression|javascript:|@import|behavior:/i.test(val))continue;
+     kept.push(prop+':'+val);
+    }
+    if(kept.length)out.setAttribute('style',kept.join(';'));
+   }
+   if(n.tagName==='FONT'){const fc=n.getAttribute('color');if(fc&&/^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgb\([^)]+\))$/i.test(fc.trim()))out.style.color=fc.trim();}
+   if(['TD','TH','TABLE','DIV','P'].includes(n.tagName)){
+    const bg=n.getAttribute('bgcolor');if(bg&&/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(bg.trim()))out.style.backgroundColor=bg.trim();
+    const al=n.getAttribute('align');if(al&&/^(left|center|right|justify)$/i.test(al.trim()))out.style.textAlign=al.trim();
+   }
+   if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href'));if(['http:','https:','mailto:'].includes(u.protocol)&&!u.username&&!u.password){out.href=u.href;out.target='_blank';out.rel='noopener noreferrer'}}catch{}}
    copy(n,out,depth+1);dest.append(out)
   }}
   copy(tpl.content,safe);
