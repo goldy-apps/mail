@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
-<title>Goldy Magic Mail</title><meta property="og:title" content="Goldy Magic Mail"><meta name="apple-mobile-web-app-title" content="Goldy Mail"><meta name="application-name" content="Goldy Mail">
-<link rel="stylesheet" href="mail.css?v=20261222-2018"><link rel="stylesheet" href="mail-detail-ui.css?v=20261222-2018"><link rel="manifest" href="manifest-en.webmanifest?v=20261222-2018"><link rel="icon" href="goldy-mail-brand-20261220-0036-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-0036-180.png" sizes="180x180">
-<script defer src="mail-reading.js?v=20261222-2018"></script><script defer src="mail-extras.js?v=20261222-2018"></script><script defer src="mail-detail-ui.js?v=20261222-2018"></script><script defer src="mail-cache.js?v=20261222-2018"></script><script defer src="mail.js?v=20261222-2018"></script><script defer src="shared-adapter.js?v=20261222-2018"></script>
+<title>GoldyAi Mail</title><meta property="og:title" content="GoldyAi Mail"><meta name="apple-mobile-web-app-title" content="GoldyAi Mail"><meta name="application-name" content="GoldyAi Mail">
+<link rel="stylesheet" href="mail.css?v=20261222-2200"><link rel="stylesheet" href="mail-detail-ui.css?v=20261222-2200"><link rel="manifest" href="manifest-en.webmanifest?v=20261222-2200"><link rel="icon" href="goldy-mail-brand-20261220-0036-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-0036-180.png" sizes="180x180">
+<script defer src="mail-reading.js?v=20261222-2200"></script><script defer src="mail-ai.js?v=20261222-2200"></script><script defer src="mail-drive-cache.js?v=20261222-2200"></script><script defer src="mail-extras.js?v=20261222-2200"></script><script defer src="mail-detail-ui.js?v=20261222-2200"></script><script defer src="mail-cache.js?v=20261222-2200"></script><script defer src="mail.js?v=20261222-2200"></script><script defer src="shared-adapter.js?v=20261222-2200"></script>
 </head>
-<body data-version="20261222-2018" data-goldy-common-shell data-goldy-chrome-follow data-title-zh="金耀魔法邮箱" data-title-en="Goldy Magic Mail">
+<body data-version="20261222-2200" data-goldy-common-shell data-goldy-chrome-follow data-title-zh="GoldyAi 邮箱" data-title-en="GoldyAi Mail">
 <header><div data-goldy-header-anchor></div><div id="previewHeader" hidden aria-hidden="true"><button id="language" type="button" tabindex="-1" hidden>English</button></div></header>
 <main id="app">
 <div id="status" role="status" class="mail-background-status" aria-live="polite" hidden></div>
@@ -24,24 +24,36 @@
   </div><p class="bind-security">♧ <span data-t="bindSecurity">安全授权 · 独立账户 · 隐私保护</span></p>
   <p id="bindHint" role="status" aria-live="polite"></p><button type="button" id="skipBinding" style="display:block;margin:16px auto;background:white;color:#89672e;border:1px solid #e5d7bb;border-radius:12px;padding:12px 24px">返回邮箱首页</button>
 </section>
-<section id="mailWorkspace"><button type="button" id="reopenBinding" style="display:block;margin:8px auto;color:#89672e;background:white;border:1px solid #e5d7bb;border-radius:10px;padding:8px 16px">绑定邮箱</button><p id="mailBindStatus" role="status" aria-live="polite" style="text-align:center;font-size:13px"></p>
-<div class="tools album-tools mail-toolbar">
-<button type="button" id="searchToggle" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="drive-tool-label" data-t="searchTool">搜索</span></button>
-<button type="button" id="newFolder" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm5 6h8m-4-4v8"/></svg><span class="drive-tool-label" data-t="newFolderTool">新建分类</span></button>
-<button type="button" id="quickOrganize" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/></svg><span class="drive-tool-label" data-t="quickOrganize">极速整理</span></button>
-<button type="button" id="autoOrganize" class="tool-button"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg><span class="drive-tool-label" data-t="autoOrganize">自动整理</span></button>
-</div>
-<input id="search" class="search-input" type="search" data-placeholder="search" placeholder="搜索邮件" hidden>
-<div class="album-filters"><div id="sortBar" class="seg">
+<section id="mailWorkspace">
+<button type="button" id="reopenBinding" style="display:block;margin:6px auto;color:#89672e;background:white;border:1px solid #e5d7bb;border-radius:10px;padding:6px 14px;font-size:12px">绑定邮箱</button>
+<p id="mailBindStatus" role="status" aria-live="polite" style="text-align:center;font-size:12px"></p>
+<div id="mailListScroll">
+<div class="album-filters mail-home-controls"><div id="sortBar" class="seg mail-merged-bar">
 <button type="button" id="sortTime" class="drive-time-sort"><span data-t="sortTime">按时间</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg></button>
-<button type="button" id="sortFolder" data-t="sortFolder">按文件</button><button type="button" id="favoriteFilter" data-t="fav">收藏</button><button type="button" id="importantFilter" data-t="star">重要</button>
+<button type="button" id="sortFolder" data-t="sortFolder">按文件</button>
+<button type="button" id="favoriteFilter" data-t="fav">收藏</button>
+<button type="button" id="importantFilter" data-t="star">重要</button>
+<button type="button" id="searchToggle" class="mail-inline-tool" aria-label="搜索"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span data-t="searchTool">搜索</span></button>
+<button type="button" id="quickOrganize" class="mail-inline-tool" aria-label="极速整理"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 12-12 3 3L6 23 3 20Zm10-10 3 3M7 2v6M4 5h6M19 1v6m-3-3h6M20 15v6m-3-3h6"/></svg><span>极速</span></button>
+<button type="button" id="autoOrganize" class="mail-inline-tool" aria-label="自动整理"><svg class="drive-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg><span>自动</span></button>
 </div></div>
-<div class="drive-shortcut-bar"><div id="categoryStrip" class="drive-shortcut-scroll"></div><button type="button" id="newCategoryShortcut" class="drive-shortcut drive-shortcut-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3ZM12 10v6m-3-3h6"/></svg><span class="drive-shortcut-new-label" data-t="newFolderTool">新建分类</span></button></div>
-<div class="list-head"><h2 id="listTitle"></h2><span id="count"></span></div><div id="mailListScroll"><div id="draftBanner" hidden></div><div id="list"></div><button id="more" hidden data-t="more">加载更多</button></div>
+<input id="search" class="search-input" type="search" data-placeholder="search" placeholder="搜索邮件" hidden>
+<div class="drive-shortcut-bar mail-home-folders"><div id="categoryStrip" class="drive-shortcut-scroll"></div><button type="button" id="newCategoryShortcut" class="drive-shortcut drive-shortcut-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3ZM12 10v6m-3-3h6"/></svg><span class="drive-shortcut-new-label" data-t="newFolderTool">新增分类</span></button></div>
+<div class="list-head"><h2 id="listTitle"></h2><span id="count"></span></div>
+<div id="draftBanner" hidden></div><div id="list"></div><button id="more" hidden data-t="more">加载更多</button>
+</div>
 </section>
+<section id="aiWorkspace" hidden aria-label="GoldyAi 助手"></section>
 <section id="mailGuideSettings" hidden><button type="button" id="mailGuideReplay">操作教学</button><div id="mailExtrasSettings"></div></section><section id="mailDetail" hidden></section><section id="attachmentWorkspace" hidden><div class="list-head"><h2 data-t="attachments">附件</h2><span id="attachmentCount"></span></div><div class="attachment-actions"><input id="attachmentPicker" type="file" multiple><button id="clearAttachments" data-t="clearAttachments">清空附件记录</button></div><div id="attachmentList"></div></section>
 <p id="version"></p>
 </main>
-<nav data-goldy-main-nav id="nav"><button data-route="inbox" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span data-t="inbox">收件箱</span></button><button data-route="sent"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg><span data-t="sent">已发送</span></button><button data-route="draft"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h6"/></svg><span data-t="draft">草稿箱</span></button><button data-route="favorites"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span data-t="favShort">收藏夹</span></button><button data-route="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span data-t="settings">我的</span></button></nav>
+<nav data-goldy-main-nav id="nav">
+  <button data-route="inbox" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span data-t="inbox">收件箱</span></button>
+  <button data-route="sent"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg><span data-t="sent">已发送</span></button>
+  <button data-route="draft"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h6"/></svg><span data-t="draft">草稿箱</span></button>
+  <button data-route="favorites"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span data-t="favShort">收藏夹</span></button>
+  <button data-route="ai"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9Z"/></svg><span data-t="aiTab">AI</span></button>
+  <button data-route="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span data-t="settings">我的</span></button>
+</nav>
 <dialog id="dialog"><div id="dialogBody"></div></dialog><noscript>请启用 JavaScript。</noscript>
 </body></html>

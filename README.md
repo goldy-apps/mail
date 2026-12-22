@@ -1,6 +1,6 @@
-# Goldy Magic Mail｜金耀魔法邮箱
+# GoldyAi Mail｜GoldyAi 邮箱
 
-版本：20261222-2018（Australia/Hobart）。
+版本：20261222-2200（Australia/Hobart）。
 正式地址：https://goldy-apps.github.io/mail/
 本次实际状态：1101联合修复经增量合并；Render已部署，Gmail Client ID仍待有效配置，现有QQ旧Lambda保留并兼容回退，真实邮箱与iPhone待验。
 
@@ -109,3 +109,17 @@
 ## 20261222-2018｜1101联合修复增量与版本显示同步
 - 仅 HTML 正式发布元数据作为版本显示真值；共享加载器、原兜底页脚、manifest 参数与缓存壳从该版本传递，移除旧 0819 硬编码。正式页面版本号保持唯一、随实际内容末端自然滚动，不固定在窗口或以当前打开时间冒充发布。
 - 1101 原始候选代码增量合并，保留所有历史数据、账号及其他APP更新。真机与实际邮箱授权、QQ Lambda如实另验。
+
+
+## 20261222-2156｜2150 复测回退修复
+- 基准提交：`550d8635`（`20261222-2018`），保留 2150 已通过的 UI、文件名隔离、跨账号拦截与 Gemini 授权撤回。
+- `mail-drive-cache.js`：改用实际数据时间 `list.savedAt` 判断新旧（绝不用 `exportedAt`）；云端写入前校验已有备份防止旧设备覆盖新数据；新增按 `scope` 并发锁与账号切换即时中止；仅备份带当前 `ownerScope` 的分类。
+- `mail.js`：`mk(m)` 升级为 `UID + provider + normalizedEmail + m.id` 四元组隔离，不删除或迁移旧历史数据；异步备份/恢复/撤销操作全程核对账号与 `epoch`。
+- 同步 `manifest.webmanifest` / `manifest-en.webmanifest` 为 `GoldyAi 邮箱 / GoldyAi Mail`，并附 `goldy-brand-registry-mail-only.patch` 供 DOT 仅同步共享注册表的 `mail` 条目。
+- 自动化 7 项回归/复现测试通过；iPhone 真机、真实 Drive API 与真实 Gmail/QQ 仍待验收。
+
+
+## 20261222-2200｜独占认领与阅读页分类隔离补修
+- 在 2158 基础上仅补修 `mail.js`：旧数据引入 `legacyClaimOwners` 独占归属记录，拒绝其他 UID/provider 二次认领并保留原始 2018 备份。
+- 阅读页 `GoldyMailDetailUI.render` 改为传入 `visibleFolders()`，全部修改/删除入口统一走 `isFolderOwnedBy()`。
+- 同步 `index.html`、`mail-drive-cache.js` 备份内部版本号与 `DOT-DEPLOY-20261222-2200.md` 至 `20261222-2200`。

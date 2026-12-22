@@ -1,5 +1,6 @@
 /* Local-first mailbox cache. Only verified account + provider + address scopes.
- * No credentials or authenticated HTTP responses stored in CacheStorage. */
+ * No credentials or authenticated HTTP responses stored in CacheStorage.
+ * v20261222-2118: adds persistence request, scope stats, export/import snapshot & cleanup. */
 (() => {
  'use strict';
  const DB='goldy.mail.local.v1', stores=['bindings','lists','bodies'];
@@ -27,13 +28,64 @@
  const get=(s,k)=>op(s,'readonly',o=>o.get(k));
  const put=(s,k,v)=>op(s,'readwrite',o=>o.put(v,k));
  const del=(s,k)=>op(s,'readwrite',o=>o.delete(k));
+ async function bodiesByScope(scope,limit=200){
+  const d=await db(), prefix='['+JSON.stringify(scope)+',';
+  return new Promise((resolve,reject)=>{
+   const out=[], tx=d.transaction('bodies','readonly'), req=tx.objectStore('bodies').openCursor();
+   req.onsuccess=()=>{
+    const c=req.result;
+    if(!c||out.length>=limit){resolve(out);return}
+    if(String(c.key).startsWith(prefix)){
+     try{const parsed=JSON.parse(c.key);out.push({id:parsed[1],full:c.value})}catch{}
+    }
+    c.continue();
+   };
+   req.onerror=()=>reject(req.error);
+  });
+ }
+ async function clearScope(scope){
+  if(!scope)return;
+  await del('lists',scope);
+  const d=await db(), prefix='['+JSON.stringify(scope)+',';
+  return new Promise((resolve,reject)=>{
+   const tx=d.transaction('bodies','readwrite'), store=tx.objectStore('bodies'), req=store.openCursor();
+   req.onsuccess=()=>{
+    const c=req.result;
+    if(!c)return;
+    if(String(c.key).startsWith(prefix))c.delete();
+    c.continue();
+   };
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=tx.onabort=()=>reject(tx.error||Error('Scope cleanup failed'));
+  });
+ }
+ async function stats(scope){
+  const list=scope?await get('lists',scope):null;
+  const bodies=scope?await bodiesByScope(scope,500):[];
+  let persisted=false;
+  try{persisted=Boolean(await navigator.storage?.persisted?.())}catch{}
+  return {listCount:Array.isArray(list?.rows)?list.rows.length:0,bodyCount:bodies.length,persisted};
+ }
+ async function requestPersist(){
+  try{
+   if(!navigator.storage?.persist)return false;
+   if(await navigator.storage.persisted())return true;
+   return await navigator.storage.persist();
+  }catch{return false}
+ }
  window.GoldyMailCache={
-  key, getBinding:uid=>get('bindings',uid),
+  key,
+  getBinding:uid=>get('bindings',uid),
   setBinding:(uid,provider,email)=>put('bindings',uid,{provider,email}),
   clearBinding:uid=>del('bindings',uid),
-  getList:scope=>get('lists',scope), setList:(scope,rows,next,cursor)=>put('lists',scope,{rows,next,cursor}),
+  getList:scope=>get('lists',scope),
+  setList:(scope,rows,next,cursor,savedAt)=>put('lists',scope,{rows,next,cursor,savedAt:Number(savedAt)>0?Number(savedAt):Date.now()}),
   getBody:(scope,id)=>get('bodies',bodyKey(scope,id)),
   setBody:(scope,id,full)=>put('bodies',bodyKey(scope,id),full),
-  deleteBody:(scope,id)=>del('bodies',bodyKey(scope,id))
+  deleteBody:(scope,id)=>del('bodies',bodyKey(scope,id)),
+  getAllBodies:bodiesByScope,
+  clearScope,
+  stats,
+  requestPersist
  };
 })();

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "金耀邮箱",
-  "short_name": "金耀邮箱",
+  "name": "GoldyAi 邮箱",
+  "short_name": "GoldyAi 邮箱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

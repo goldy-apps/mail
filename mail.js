@@ -1,11 +1,111 @@
 'use strict';
+
+const AVATAR_PALETTE=['#3b63d9','#b68b43','#2f8f5b','#c84b4b','#7a52c7','#d97b29','#2a8ca3','#5b6b82'];
+function senderAvatar(from){
+ const clean=String(from||'').replace(/^["'\s]+/,'').trim();
+ const ch=(clean[0]||'?').toUpperCase();
+ let h=0;for(let i=0;i<clean.length;i++)h=(h*31+clean.charCodeAt(i))>>>0;
+ const av=el('span',ch,'mail-avatar');av.style.background=AVATAR_PALETTE[h%AVATAR_PALETTE.length];
+ av.setAttribute('aria-hidden','true');return av;
+}
+function trashMailLocal(m){
+ const opEpoch=epoch, opScope=currentScope(), opKey=mk(m);
+ if(!opScope)return;
+ state.meta[opKey]={...meta(m),localTrash:true,trashedAt:Date.now()};
+ persist();render();
+ const toast=el('div',undefined,'mail-undo');toast.setAttribute('role','status');
+ toast.append(el('span',lang==='zh'?'已移至本地回收站 ':'Moved to local trash '),btn(lang==='zh'?'撤销':'Undo',()=>{if(!still(opEpoch,opScope)){toast.remove();return}restoreMailLocal(m,opKey,opEpoch,opScope);toast.remove()},'flat'));
+ document.body.append(toast);setTimeout(()=>toast.remove(),5000);
+}
+function restoreMailLocal(m,forcedKey,opEpoch,opScope){
+ if(opScope&&!still(opEpoch,opScope))return;
+ const k=forcedKey||mk(m);
+ const nextMeta={...(state.meta[k]||{})};delete nextMeta.localTrash;delete nextMeta.trashedAt;
+ state.meta[k]=nextMeta;persist();render();
+ say('已从本地回收站恢复到收件箱。','Restored from local trash.');
+}
+function attachSwipeDelete(wrap,row,m){
+ let sx=0,sy=0,dx=0,dragging=false;
+ row.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;dragging=false},{passive:true});
+ row.addEventListener('touchmove',e=>{
+  if(e.touches.length!==1)return;
+  const mx=e.touches[0].clientX-sx, my=e.touches[0].clientY-sy;
+  if(!dragging){if(Math.abs(mx)<10||Math.abs(my)>Math.abs(mx))return;dragging=true;row.classList.add('swiping')}
+  if(mx>0){dx=Math.min(110,mx);row.style.transform=`translateX(${dx}px)`}
+ },{passive:true});
+ row.addEventListener('touchend',()=>{
+  if(!dragging)return;row.classList.remove('swiping');
+  if(dx>72){
+   row.style.transform='translateX(110%)';
+   setTimeout(()=>trashMailLocal(m),150);
+  }else{row.style.transform=''}
+  dragging=false;dx=0;
+ },{passive:true});
+}
 const MAIL_RELEASE=document.body.dataset.version||'';
 var mailProvider='gmail',qqAvailable=false,qqUid='';
 const $=id=>document.getElementById(id),key='goldy.mail.candidate.v1';
-const I={bindTitle:['绑定邮箱','Connect mailbox'],bindIntro:['绑定你的邮箱，开启邮件收发与管理功能。','Connect your mailbox to manage and send email.'],gmailTitle:['Gmail 邮箱','Gmail'],gmailInfo:['使用 Google 账号授权绑定','Connect with Google'],outlookTitle:['Outlook 邮箱','Outlook'],outlookInfo:['使用 Microsoft 账号授权绑定','Connect with Microsoft'],otherTitle:['其他邮箱','Other mailbox'],otherInfo:['手动配置邮箱账户','Set up an email account manually'],bindSecurity:['安全授权 · 独立账户 · 隐私保护','Secure authorization · Private accounts · Privacy'],gmailSetup:['Gmail 授权配置','Gmail OAuth setup'],accounts:['我的邮箱','My accounts'],connect:['绑定邮箱','Connect mailbox'],disconnect:['断开','Disconnect'],refresh:['刷新','Refresh'],config:['Gmail 授权设置','Gmail authorization'],configNote:['仅填写 Google Cloud 的网页客户端 ID，不要填写密码或密钥。需先启用 Gmail API 并配置授权来源。','Enter only your Google Cloud web client ID, never passwords or secrets.'],save:['保存','Save'],pending:['Outlook、QQ 邮箱：待接入，当前不能连接。','Outlook and QQ: not connected yet.'],search:['搜索邮件','Search mail'],searchTool:['搜索','Search'],newFolderTool:['新建分类','New category'],newFolder:['＋ 新建分类','＋ New category'],quickOrganize:['极速整理','Quick organize'],autoOrganize:['自动整理','Auto organize'],home:['‹ 首页','‹ Home'],sortTime:['按时间','By time'],sortFolder:['按文件','By file'],allMail:['全部邮件','All mail'],star:['重要','Important'],fav:['收藏','Favorites'],inbox:['收件箱','Inbox'],sent:['已发送','Sent'],attachments:['附件','Attachments'],attachmentsShort:['附件','Attachments'],favShort:['收藏夹','Favorites'],settings:['我的','Me'],all:['全部','All'],draft:['草稿箱','Drafts'],empty:['暂无邮件','No messages'],unconnected:['尚未连接真实邮箱','No mailbox connected'],cancel:['取消','Cancel'],close:['关闭','Close'],to:['收件人','To'],subject:['主题','Subject'],body:['正文','Body'],send:['发送','Send'],more:['加载更多','Load more'],move:['归入分类','Assign category'],none:['未分类','Unfiled'],rename:['重命名','Rename'],remove:['删除分类','Delete category'],reply:['回复（新草稿）','Reply (new draft)'],forward:['转发（纯文本）','Forward (plain text)'],deleteDraft:['删除草稿','Delete draft'],clearAttachments:['清空附件记录','Clear attachment records'],draftTop:['草稿箱','Drafts']};
+const I={bindTitle:['绑定邮箱','Connect mailbox'],bindIntro:['绑定你的邮箱，开启邮件收发与管理功能。','Connect your mailbox to manage and send email.'],gmailTitle:['Gmail 邮箱','Gmail'],gmailInfo:['使用 Google 账号授权绑定','Connect with Google'],outlookTitle:['Outlook 邮箱','Outlook'],outlookInfo:['使用 Microsoft 账号授权绑定','Connect with Microsoft'],otherTitle:['其他邮箱','Other mailbox'],otherInfo:['手动配置邮箱账户','Set up an email account manually'],bindSecurity:['安全授权 · 独立账户 · 隐私保护','Secure authorization · Private accounts · Privacy'],gmailSetup:['Gmail 授权配置','Gmail OAuth setup'],accounts:['我的邮箱','My accounts'],connect:['绑定邮箱','Connect mailbox'],disconnect:['断开','Disconnect'],refresh:['刷新','Refresh'],config:['Gmail 授权设置','Gmail authorization'],configNote:['仅填写 Google Cloud 的网页客户端 ID，不要填写密码或密钥。需先启用 Gmail API 并配置授权来源。','Enter only your Google Cloud web client ID, never passwords or secrets.'],save:['保存','Save'],pending:['Outlook、QQ 邮箱：待接入，当前不能连接。','Outlook and QQ: not connected yet.'],search:['搜索邮件','Search mail'],searchTool:['搜索','Search'],newFolderTool:['新建分类','New category'],newFolder:['＋ 新建分类','＋ New category'],quickOrganize:['极速整理','Quick organize'],autoOrganize:['自动整理','Auto organize'],home:['‹ 首页','‹ Home'],sortTime:['按时间','By time'],sortFolder:['按文件','By file'],allMail:['全部邮件','All mail'],star:['重要','Important'],fav:['收藏','Favorites'],inbox:['收件箱','Inbox'],sent:['已发送','Sent'],attachments:['附件','Attachments'],attachmentsShort:['附件','Attachments'],favShort:['收藏夹','Favorites'],settings:['我的','Me'],aiTab:['AI','AI'],all:['全部','All'],draft:['草稿箱','Drafts'],empty:['暂无邮件','No messages'],unconnected:['尚未连接真实邮箱','No mailbox connected'],cancel:['取消','Cancel'],close:['关闭','Close'],to:['收件人','To'],subject:['主题','Subject'],body:['正文','Body'],send:['发送','Send'],more:['加载更多','Load more'],move:['归入分类','Assign category'],none:['未分类','Unfiled'],rename:['重命名','Rename'],remove:['删除分类','Delete category'],reply:['回复（新草稿）','Reply (new draft)'],forward:['转发（纯文本）','Forward (plain text)'],deleteDraft:['删除草稿','Delete draft'],clearAttachments:['清空附件记录','Clear attachment records'],draftTop:['草稿箱','Drafts']};
 let state;try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch{state={}}state={folders:[],meta:{},drafts:[],attachments:[],clientId:'',lang:'zh',...state};let listFailureCode='',listFailed=false, savedScroll=0, mailOwner='', detailVersion=0, detailActive=null, detailCache=new Map(), syncRunning=false;let lang=state.lang==='en'?'en':'zh',filter='inbox',messages=[],token='',profile='',next='',busy=false,epoch=0,sort='time',ascending=false,mailMark='';
 const goldyMailApi='https://goldy-apps-mcp.onrender.com';
-const mailboxEnabled=true; const gmailClientId=()=>String(window.GoldyMailConfig?.gmailClientId||window.GOLDY_MAIL_OAUTH_CLIENT_ID||'').trim();const t=k=>I[k]?.[lang==='en'?1:0]||k;const say=(zh,en)=>{const msg=lang==='zh'?zh:en;$('status').textContent=msg;if($('bindHint'))$('bindHint').textContent=msg;if(!bindingView&&msg&&!/状态检查|读取失败|正在检查/.test(msg)){const n=el('div',msg,'mail-undo');n.setAttribute('role','status');document.body.append(n);setTimeout(()=>n.remove(),4000)}};function persist(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{say('本地保存失败，请检查储存权限。','Local save failed.');return false}}function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}function btn(txt,fn,cls){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b}function dialog(...nodes){const x=btn('×',close,'dialog-close');x.setAttribute('aria-label',t('close'));$('dialogBody').replaceChildren(x,...nodes);if(!$('dialog').open)$('dialog').showModal()}function close(){$('dialog').close()}function language(v){lang=v;state.lang=v;persist();document.documentElement.lang=v==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));$('search').placeholder=t('search');$('language').textContent=v==='zh'?'English':'简体中文';$('version').textContent=(v==='zh'?'版本号：':'Version: ')+'Goldy Magic Mail '+MAIL_RELEASE;if(detailActive)void openMail(detailActive);else render()}window.GoldyMail={language,settings(){ $('accounts').scrollIntoView({behavior:'smooth'});if(mailboxEnabled)$('config').open=true }};const mk=m=>profile+'|'+m.id;function meta(m){return state.meta[mk(m)]||{}}function update(m,patch){state.meta[mk(m)]={...meta(m),...patch};persist();render()}
+const mailboxEnabled=true; const gmailClientId=()=>String(window.GoldyMailConfig?.gmailClientId||window.GOLDY_MAIL_OAUTH_CLIENT_ID||'').trim();const t=k=>I[k]?.[lang==='en'?1:0]||k;const say=(zh,en)=>{const msg=lang==='zh'?zh:en;$('status').textContent=msg;if($('bindHint'))$('bindHint').textContent=msg;if(!bindingView&&msg&&!/状态检查|读取失败|正在检查/.test(msg)){const n=el('div',msg,'mail-undo');n.setAttribute('role','status');document.body.append(n);setTimeout(()=>n.remove(),4000)}};function persist(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{say('本地保存失败，请检查储存权限。','Local save failed.');return false}}function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}function btn(txt,fn,cls){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b}function dialog(...nodes){const x=btn('×',close,'dialog-close');x.setAttribute('aria-label',t('close'));$('dialogBody').replaceChildren(x,...nodes);if(!$('dialog').open)$('dialog').showModal()}function close(){$('dialog').close()}function language(v){lang=v;state.lang=v;persist();document.documentElement.lang=v==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));$('search').placeholder=t('search');$('language').textContent=v==='zh'?'English':'简体中文';$('version').textContent=(v==='zh'?'版本号：':'Version: ')+'GoldyAi Mail '+MAIL_RELEASE;if(detailActive)void openMail(detailActive);else render()}window.GoldyMail={language,settings(){ $('accounts').scrollIntoView({behavior:'smooth'});if(mailboxEnabled)$('config').open=true }};const mk=m=>JSON.stringify([mailOwner||'',mailExtrasProvider(),String(profile||'').trim().toLowerCase(),String(m.id||'')]);
+function legacyKeyFor(m,addr){return String(addr||profile||'')+'|'+String(m?.id||'');}
+function ensureClaimOwners(){
+ state.legacyClaimOwners=state.legacyClaimOwners||{};
+ state.legacyClaimOwners.meta=state.legacyClaimOwners.meta||{};
+ state.legacyClaimOwners.folders=state.legacyClaimOwners.folders||{};
+ return state.legacyClaimOwners;
+}
+function isLegacyClaimed(sc){return Boolean(sc&&state.legacyClaims&&state.legacyClaims[sc]===true);}
+function isFolderOwnedBy(f,sc){
+ if(!f||!sc)return false;
+ if(f.ownerScope)return f.ownerScope===sc;
+ return Boolean(state.legacyClaimOwners?.folders?.[f.id]===sc);
+}
+function countLegacyMetaForEmail(addr){
+ if(!addr||!state.meta)return 0;
+ const owners=ensureClaimOwners().meta;
+ const prefix=String(addr)+'|', prefixLow=String(addr).toLowerCase()+'|';
+ let n=0;for(const k of Object.keys(state.meta)){if((k.startsWith(prefix)||k.startsWith(prefixLow))&&!owners[k])n++;}return n;
+}
+function visibleFolders(sc=currentScope()){
+ return (state.folders||[]).filter(f=>isFolderOwnedBy(f,sc));
+}
+function mergeScopedFolders(existing,incoming,sc){
+ const kept=(Array.isArray(existing)?existing:[]).filter(f=>f&&f.ownerScope!==sc);
+ const validIncoming=(Array.isArray(incoming)?incoming:[]).filter(f=>f&&typeof f==='object'&&f.id&&f.ownerScope===sc);
+ const seen=new Set();const merged=[...kept];
+ for(const f of validIncoming){if(seen.has(f.id))continue;seen.add(f.id);merged.push(f);}
+ return merged;
+}
+function claimLegacyDataForScope(sc=currentScope(),addr=profile){
+ if(!sc||!addr)return {migratedMeta:0,claimedFolders:0,rejectedMeta:0,rejectedFolders:0};
+ state.legacyClaims=state.legacyClaims||{};
+ const owners=ensureClaimOwners();
+ let migratedMeta=0, rejectedMeta=0, claimedFolders=0, rejectedFolders=0;
+ const prefix=String(addr)+'|', prefixLow=String(addr).toLowerCase()+'|';
+ for(const k of Object.keys(state.meta||{})){
+  const match=k.startsWith(prefix)?prefix:k.startsWith(prefixLow)?prefixLow:'';
+  if(!match)continue;
+  const existingOwner=owners.meta[k];
+  if(existingOwner&&existingOwner!==sc){rejectedMeta++;continue;}
+  owners.meta[k]=sc;
+  const id=k.slice(match.length);
+  if(!id)continue;
+  const scopedKey=JSON.stringify([mailOwner||'',mailExtrasProvider(),String(addr).trim().toLowerCase(),String(id)]);
+  if(!state.meta[scopedKey]){state.meta[scopedKey]={...state.meta[k]};migratedMeta++;}
+ }
+ for(const f of state.folders||[]){
+  if(!f||f.ownerScope)continue;
+  const existingOwner=owners.folders[f.id];
+  if(existingOwner&&existingOwner!==sc){rejectedFolders++;continue;}
+  if(!existingOwner){owners.folders[f.id]=sc;claimedFolders++;}
+ }
+ state.legacyClaims[sc]=true;
+ persist();
+ return {migratedMeta,claimedFolders,rejectedMeta,rejectedFolders};
+}
+function meta(m){const sc=currentScope(),v=state.meta[mk(m)];if(v)return v;const owners=state.legacyClaimOwners?.meta||{};const k1=legacyKeyFor(m),k2=legacyKeyFor(m,String(profile||'').toLowerCase());if(owners[k1]===sc&&state.meta[k1])return state.meta[k1];if(owners[k2]===sc&&state.meta[k2])return state.meta[k2];return {}}function update(m,patch){state.meta[mk(m)]={...meta(m),...patch};persist();render()}
 const folderGlyph='<svg class="drive-empty-cover-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l3 3h8v12H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function fitShortcutLabels(){
  for(const label of $('categoryStrip').querySelectorAll('.drive-shortcut-label')){
@@ -17,14 +117,14 @@ window.addEventListener('resize',fitShortcutLabels);
 function renderCategoryStrip(){
  const strip=$('categoryStrip'),offset=strip.scrollLeft;
  const counts=new Map();let all=0;
- for(const m of messages){if(m.labelIds?.includes('TRASH'))continue;all++;const id=meta(m).folder;if(id)counts.set(id,(counts.get(id)||0)+1)}
- const choices=[{id:'',name:t('allMail')},...state.folders];
+ for(const m of messages){if(m.labelIds?.includes('TRASH')||meta(m).localTrash)continue;all++;const id=meta(m).folder;if(id)counts.set(id,(counts.get(id)||0)+1)}
+ const choices=[{id:'',name:t('allMail')},...visibleFolders()];
  strip.replaceChildren();
  for(const f of choices){
   const view=f.id?'f:'+f.id:'all', selected=filter===view;
   const card=btn('',()=>{filter=view;render()},'drive-shortcut'+(selected?' file-folder-selected':''));
   card.setAttribute('aria-pressed',String(selected));card.title=f.name;if(f.id)card.dataset.mailFolder=f.id;
-  const cover=el('span',undefined,'drive-shortcut-cover');cover.innerHTML=folderGlyph;
+  const cover=el('span',undefined,'drive-shortcut-cover');if(f.icon){cover.textContent=f.icon;if(f.color)card.style.borderColor=f.color}else cover.innerHTML=folderGlyph;
   const label=el('span',undefined,'drive-shortcut-label');
   label.append(el('span',f.name,'drive-shortcut-name'),el('span',f.id?(counts.get(f.id)||0):all,'drive-shortcut-count'));
   card.append(cover,label);
@@ -45,9 +145,9 @@ function renderSortBar(){
  $('sortTime').setAttribute('aria-label',lang==='zh'?(ascending?'按时间：从旧到新':'按时间：从新到旧'):(ascending?'By time: oldest first':'By time: newest first'));
 }
 function currentRows(){
- const q=$('search').value.toLowerCase(), f=state.folders.find(x=>'f:'+x.id===filter);
+ const q=$('search').value.toLowerCase(), f=visibleFolders().find(x=>'f:'+x.id===filter);
  const rows=messages.filter(m=>{
-  const labels=m.labelIds||[], x=meta(m), trash=labels.includes('TRASH');
+  const labels=m.labelIds||[], x=meta(m), trash=labels.includes('TRASH')||Boolean(x.localTrash);
   const inView=filter==='trash'?trash:!trash&&(filter==='all'||filter==='inbox'&&labels.includes('INBOX')||filter==='sent'&&labels.includes('SENT')||filter==='fav'&&x.fav||filter==='star'&&x.star||f&&x.folder===f.id);
   return inView&&(!mailMark||x[mailMark])&&((m.subject||'')+' '+(m.from||'')+' '+(m.snippet||'')).toLowerCase().includes(q);
  });
@@ -57,8 +157,38 @@ function currentRows(){
 function renderAttachments(){const list=$('attachmentList');list.replaceChildren();const items=state.attachments||[];$('attachmentCount').textContent=items.length;for(const a of items){const row=el('div',undefined,'attachment-row');const info=el('div');info.append(el('strong',a.name),el('small',`${a.type||'文件'} · ${Math.ceil((a.size||0)/1024)} KB`));row.append(info,btn('×',()=>{state.attachments=items.filter(x=>x.id!==a.id);persist();renderAttachments()},'delete-attachment'));list.append(row)}if(!items.length)list.append(el('div',t('empty'),'empty'))}
 // The mailbox itself must always remain reachable.  Binding is an optional page,
 // not a gate in front of the existing mailbox home.
-let bindingView=false; function render(){ syncHeader();if(detailActive)return; $('mailGuideSettings').hidden=true; const unbound=bindingView; $('reopenBinding').hidden=!!profile; $('mailBindStatus').textContent=''; $('bindMailboxPage').hidden=!unbound; $('nav').hidden=unbound; $('mailWorkspace').hidden=unbound; $('attachmentWorkspace').hidden=unbound; if(unbound){$('bindGmail').disabled=busy; return;} $('accountState').textContent=!mailboxEnabled?(lang==='zh'?'Gmail 待接入。本站未开启真实邮箱绑定、收信或发送。请勿输入私人邮件，仅用非敏感内容体验本地草稿。':'Gmail integration pending. This site cannot link a real mailbox, read or send mail.'):profile||t('unconnected');$('config').hidden=!mailboxEnabled;$('connect').disabled=!mailboxEnabled||busy||!!token;if(!mailboxEnabled)$('connect').textContent=lang==='zh'?'Gmail 待接入':'Gmail: pending';$('disconnect').hidden=!token;$('refresh').disabled=busy||!token;$('more').hidden=!next||!token;$('more').disabled=busy;$('attachmentWorkspace').hidden=filter!=='attachments';$('mailWorkspace').hidden=filter==='attachments';if(filter==='attachments'){renderAttachments();return}if(filter==='settings'){$('mailWorkspace').hidden=true;$('mailGuideSettings').hidden=false;$('mailGuideReplay').textContent=lang==='zh'?'操作教学':'How to use';renderMailExtrasSettings();return}renderCategoryStrip();renderSortBar();$('listTitle').textContent=filter==='inbox'?t('inbox'):filter==='sent'?t('sent'):filter==='draft'?t('draft'):filter==='fav'?t('fav'):filter==='star'?t('star'):filter==='all'?t('allMail'):state.folders.find(f=>'f:'+f.id===filter)?.name||t(filter);const draft=$('draftBanner');draft.hidden=filter!=='sent'||!state.drafts.length;draft.replaceChildren();if(filter==='sent'&&state.drafts.length){const b=btn('✎ '+t('draftTop')+'（'+state.drafts.length+'）',()=>{const d=state.drafts[0];compose(d)});draft.append(b)}const list=$('list');list.replaceChildren();const rows=filter==='draft'?[]:currentRows();$('count').textContent=filter==='draft'?state.drafts.length:rows.length;if(filter==='draft'){for(const d of state.drafts){const row=el('div',undefined,'mail-row');row.append(btn(d.subject||'(无主题)',()=>compose(d),'mail-open'),btn('×',()=>{if(!confirm(lang==='zh'?'删除这份草稿？':'Delete this draft?'))return;state.drafts=state.drafts.filter(x=>x.id!==d.id);persist();render()},'heart'));list.append(row)}if(!state.drafts.length)list.append(el('div',t('empty'),'empty'));return}for(const m of rows){const row=el('div',undefined,'mail-row');const b=btn(m.subject||'(无主题)',()=>openMail(m),'mail-open');b.append(el('small',m.from||''));translateTitle(b,m);attachTouchDrag(b,m);b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',m.id));row.append(b,btn(meta(m).star?'★':'☆',()=>update(m,{star:!meta(m).star}),'star'),btn(meta(m).fav?'♥':'♡',()=>update(m,{fav:!meta(m).fav}),'heart'));list.append(row)}if(!rows.length)list.append(listFailed?btn(['revoked','qq_auth_failed'].includes(listFailureCode)?(lang==='zh'?'邮箱授权失效，请管理绑定':'Mailbox authorization expired. Manage connection'):(lang==='zh'?'暂时无法加载，点击重试':'Unable to load. Retry'),()=>{if(['revoked','qq_auth_failed'].includes(listFailureCode)){bindingView=true;render()}else load(true)},'empty'):el('div',t('empty'),'empty'));}
-function folderDialog(f){const n=el('input');n.maxLength=40;n.value=f?.name||'';n.placeholder=t('newFolder');dialog(el('h2',f?t('rename'):t('newFolder')),n,btn(t('save'),()=>{const name=n.value.trim();if(!name||state.folders.some(x=>x.name===name&&x.id!==f?.id))return;if(f)f.name=name;else state.folders.push({id:crypto.randomUUID(),name});persist();close();render()}))}function quickOrganize(){const by={};for(const m of messages){const k=(m.from||'').split('@')[1]||'未分类';by[k]=(by[k]||0)+1}say(lang==='zh'?`已完成快速整理：识别 ${Object.keys(by).length} 个发件来源。`:`Quick organize found ${Object.keys(by).length} sender groups.`)}function autoOrganize(){say(lang==='zh'?'自动整理已就绪，当前仅整理本地分类，不会删除邮件。':'Auto organize is ready; it only changes local categories and never deletes mail.')}
+let bindingView=false; function render(){ syncHeader();if(detailActive)return; $('mailGuideSettings').hidden=true; const unbound=bindingView; $('reopenBinding').hidden=!!profile; $('mailBindStatus').textContent=''; $('bindMailboxPage').hidden=!unbound; $('nav').hidden=unbound; $('mailWorkspace').hidden=unbound; $('attachmentWorkspace').hidden=unbound; if(unbound){$('bindGmail').disabled=busy; return;} $('accountState').textContent=!mailboxEnabled?(lang==='zh'?'Gmail 待接入。本站未开启真实邮箱绑定、收信或发送。请勿输入私人邮件，仅用非敏感内容体验本地草稿。':'Gmail integration pending. This site cannot link a real mailbox, read or send mail.'):profile||t('unconnected');$('config').hidden=!mailboxEnabled;$('connect').disabled=!mailboxEnabled||busy||!!token;if(!mailboxEnabled)$('connect').textContent=lang==='zh'?'Gmail 待接入':'Gmail: pending';$('disconnect').hidden=!token;$('refresh').disabled=busy||!token;$('more').hidden=!next||!token;$('more').disabled=busy;$('attachmentWorkspace').hidden=filter!=='attachments';$('mailWorkspace').hidden=filter==='attachments';if(filter==='attachments'){renderAttachments();return}if($('aiWorkspace'))$('aiWorkspace').hidden=filter!=='ai';if(filter==='ai'){$('mailWorkspace').hidden=true;window.GoldyMailAI?.render?.($('aiWorkspace'),{uid:mailOwner,lang,messages,onCompose:compose});return}if(filter==='settings'){$('mailWorkspace').hidden=true;$('mailGuideSettings').hidden=false;$('mailGuideReplay').textContent=lang==='zh'?'操作教学':'How to use';renderMailExtrasSettings();return}renderCategoryStrip();renderSortBar();$('listTitle').textContent=filter==='inbox'?t('inbox'):filter==='sent'?t('sent'):filter==='draft'?t('draft'):filter==='fav'?t('fav'):filter==='star'?t('star'):filter==='trash'?(lang==='zh'?'本地回收站':'Local Trash'):filter==='all'?t('allMail'):visibleFolders().find(f=>'f:'+f.id===filter)?.name||t(filter);const draft=$('draftBanner');draft.hidden=filter!=='sent'||!state.drafts.length;draft.replaceChildren();if(filter==='sent'&&state.drafts.length){const b=btn('✎ '+t('draftTop')+'（'+state.drafts.length+'）',()=>{const d=state.drafts[0];compose(d)});draft.append(b)}const list=$('list');list.replaceChildren();const rows=filter==='draft'?[]:currentRows();$('count').textContent=filter==='draft'?state.drafts.length:rows.length;if(filter==='draft'){for(const d of state.drafts){const row=el('div',undefined,'mail-row');row.append(btn(d.subject||'(无主题)',()=>compose(d),'mail-open'),btn('×',()=>{if(!confirm(lang==='zh'?'删除这份草稿？':'Delete this draft?'))return;state.drafts=state.drafts.filter(x=>x.id!==d.id);persist();render()},'heart'));list.append(row)}if(!state.drafts.length)list.append(el('div',t('empty'),'empty'));return}for(const m of rows){const wrap=el('div',undefined,'mail-row-wrap');const delBg=btn(lang==='zh'?'删除':'Delete',()=>trashMailLocal(m),'mail-swipe-del');const row=el('div',undefined,'mail-row');const b=btn(m.subject||'(无主题)',()=>openMail(m),'mail-open');b.append(el('small',m.from||''));translateTitle(b,m);attachTouchDrag(b,m);b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',m.id));if(filter==='trash'){row.append(senderAvatar(m.from),b,btn(lang==='zh'?'恢复':'Restore',()=>restoreMailLocal(m),'flat'));wrap.append(row)}else{row.append(senderAvatar(m.from),b,btn(meta(m).star?'★':'☆',()=>update(m,{star:!meta(m).star}),'star'),btn(meta(m).fav?'♥':'♡',()=>update(m,{fav:!meta(m).fav}),'heart'));attachSwipeDelete(wrap,row,m);wrap.append(delBg,row)}list.append(wrap)}if(!rows.length)list.append(listFailed?btn(['revoked','qq_auth_failed'].includes(listFailureCode)?(lang==='zh'?'邮箱授权失效，请管理绑定':'Mailbox authorization expired. Manage connection'):(lang==='zh'?'暂时无法加载，点击重试':'Unable to load. Retry'),()=>{if(['revoked','qq_auth_failed'].includes(listFailureCode)){bindingView=true;render()}else load(true)},'empty'):el('div',t('empty'),'empty'));}
+const FOLDER_ICONS=['📁','⭐','💼','🧾','🏦','🛒','✈️','📚','🏠','💬','🔔','🎁'];
+const FOLDER_COLORS=['#b68b43','#3b63d9','#2f8f5b','#c84b4b','#7a52c7','#d97b29','#2a8ca3','#556070','#c24c8a','#8a6d3b'];
+function folderDialog(f){
+ const zh=lang!=='en';
+ let chosenIcon=f?.icon||'📁', chosenColor=f?.color||'#b68b43';
+ const n=el('input');n.maxLength=40;n.value=f?.name||'';n.placeholder=zh?'输入新文件夹名':'Folder name';
+ const iconGrid=el('div',undefined,'folder-icon-grid');
+ const colorRow=el('div',undefined,'folder-color-row');
+ const paintIcons=()=>iconGrid.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.textContent===chosenIcon));
+ const paintColors=()=>colorRow.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.color===chosenColor));
+ for(const ic of FOLDER_ICONS){const b=btn(ic,()=>{chosenIcon=ic;paintIcons()},'folder-icon-btn');iconGrid.append(b)}
+ for(const c of FOLDER_COLORS){const b=btn('',()=>{chosenColor=c;paintColors()},'folder-color-dot');b.dataset.color=c;b.style.background=c;colorRow.append(b)}
+ paintIcons();paintColors();
+ const chips=el('div',undefined,'folder-chip-list');
+ for(const x of visibleFolders()){
+  const chip=el('span',undefined,'folder-chip');
+  chip.style.borderColor=x.color||'var(--line)';
+  const openChip=btn((x.icon||'📁')+' '+x.name,()=>folderDialog(x),'flat');
+  openChip.style.padding='0';openChip.style.minHeight='0';openChip.style.fontSize='12px';
+  const delChip=btn('×',()=>{if(!confirm(zh?`删除分类「${x.name}」？不会删除邮件。`:`Delete "${x.name}"?`))return;const sc=currentScope();if(!isFolderOwnedBy(x,sc))return;const i=state.folders.findIndex(z=>z.id===x.id);if(i>=0)state.folders.splice(i,1);for(const k of Object.keys(state.meta)){if(state.meta[k]?.folder===x.id)delete state.meta[k].folder}if(filter==='f:'+x.id)filter='all';persist();folderDialog()},'folder-chip-del');
+  chip.append(openChip,delChip);chips.append(chip);
+ }
+ const saveBtn=btn(t('save'),()=>{
+  const name=n.value.trim();
+  if(!name||visibleFolders().some(x=>x.name===name&&x.id!==f?.id))return;
+  if(f){const sc=currentScope();if(!isFolderOwnedBy(f,sc))return;f.name=name;f.icon=chosenIcon;f.color=chosenColor}
+  else state.folders.push({id:crypto.randomUUID(),name,icon:chosenIcon,color:chosenColor,ownerScope:currentScope()});
+  persist();close();render();
+ },'primary');
+ dialog(el('h2',f?(zh?'编辑分类':'Edit folder'):(zh?'新增 / 管理文件夹':'Manage folders')),n,el('small',zh?'选择图标':'Choose icon'),iconGrid,el('small',zh?'选择颜色':'Choose color'),colorRow,saveBtn,state.folders.length?el('small',zh?'已存在文件夹（点击编辑，× 删除）：':'Existing folders:'):el('small',''),chips);
+}function quickOrganize(){const by={};for(const m of messages){const k=(m.from||'').split('@')[1]||'未分类';by[k]=(by[k]||0)+1}say(lang==='zh'?`已完成快速整理：识别 ${Object.keys(by).length} 个发件来源。`:`Quick organize found ${Object.keys(by).length} sender groups.`)}function autoOrganize(){say(lang==='zh'?'自动整理已就绪，当前仅整理本地分类，不会删除邮件。':'Auto organize is ready; it only changes local categories and never deletes mail.')}
 function header(m,k){return m.payload?.headers?.find(h=>h.name.toLowerCase()===k)?.value||''}
 async function sendViaGoldy({to,subject,text}){
  if(!window.GoldyAccount?.whenReady)throw Error('统一账号尚未加载，请刷新页面后重试。');
@@ -79,13 +209,12 @@ async function sendViaGoldy({to,subject,text}){
  const maxAttempts=detailRead?2:3;
  let idToken=await user.getIdToken();
  for(let i=0;i<(read?maxAttempts:1);i++){
-  const active=await window.GoldyAccount?.whenReady?.();
-  if(active?.user?.uid!==user.uid)throw Error('Account changed');
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),detailRead?35000:read?45000:35000);
+  if(window.GoldyAccount?.state?.()?.uid!==user.uid)throw Error('Account changed');
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),detailRead?20000:read?25000:30000);
   try{
    const response=await fetch(goldyMailApi+path,{method,headers:{Authorization:'Bearer '+idToken,...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',signal:ctrl.signal});
    const data=await response.json().catch(()=>({}));
-   if((await window.GoldyAccount?.whenReady?.())?.user?.uid!==user.uid)throw Error('Account changed');
+   if(window.GoldyAccount?.state?.()?.uid!==user.uid)throw Error('Account changed');
    if(response.ok)return data;
    if(response.status===401&&read&&i===0){idToken=await user.getIdToken(true);continue}
    const err=Object.assign(Error('Mail HTTP '+response.status),{status:response.status,code:data.reason||data.error});
@@ -124,7 +253,7 @@ async function activateBinding(uid,provider,email){
  render();return true;
 }
 function resetMailbox(){
- epoch++;prefetchRun++;token='';profile='';qqUid='';mailProvider='gmail';messages=[];next='';busy=false;bindingVerified=false;lastListRefresh=0;historyCursor='';cacheRestoredUid='';detailCache.clear();if(detailActive)closeDetail();render();
+ epoch++;prefetchRun++;token='';profile='';qqUid='';mailProvider='gmail';messages=[];next='';busy=false;bindingVerified=false;listFailed=false;listFailureCode='';lastListRefresh=0;historyCursor='';cacheRestoredUid='';detailCache.clear();if(detailActive)closeDetail();render();
 }
 async function getFull(m,e,scope){
  if(!still(e,scope))throw Error('Account changed');
@@ -150,11 +279,17 @@ async function getFull(m,e,scope){
 }
 async function prefetchBodies(rows,e,scope){
  const job=++prefetchRun;
- // Small sequential batches; never fetch an already-cached body, never compete with active reader.
- for(const m of rows.slice(0,25)){
+ for(const m of rows.slice(0,60)){
   if(job!==prefetchRun||!still(e,scope)||!bindingVerified||document.visibilityState==='hidden'||navigator.onLine===false||detailActive)break;
-  try{await getFull(m,e,scope)}catch{break}
-  await new Promise(r=>setTimeout(r,350));
+  const k=JSON.stringify([scope,m.id]);
+  if(detailCache.has(k)||await safeCache(localCache.getBody(scope,m.id)))continue;
+  try{
+   const full=await api('messages/'+encodeURIComponent(m.id)+'?format=full');
+   if(!still(e,scope))break;
+   const b=window.GoldyMailReading.bodies(full);
+   if((b.text||'').trim()||(b.html||'').trim())await safeCache(localCache.setBody(scope,m.id,full));
+  }catch{break}
+  await new Promise(r=>setTimeout(r,200));
  }
 }
 async function load(reset){
@@ -183,26 +318,27 @@ async function load(reset){
    // Older Lambda: fall back to bounded read-only list; preserve cached rows.
   }
   if(reset&&mailProvider==='gmail'&&cursor){
-   const d=await mailRequest('/mail/changes?cursor='+encodeURIComponent(cursor));
-   if(!still(e,scope))return;
-   if(!d.gap&&d.cursor){
-    const removed=new Set(d.removed||[]), rows=d.messages||[];
-    messages=mergeRows(messages.filter(m=>!removed.has(m.id)),rows);
-    for(const id of removed){detailCache.delete(JSON.stringify([scope,id]));await safeCache(localCache.deleteBody(scope,id))}
+   try{
+    const d=await mailRequest('/mail/changes?cursor='+encodeURIComponent(cursor));
     if(!still(e,scope))return;
-    await safeCache(localCache.setList(scope,messages,next,d.cursor));historyCursor=d.cursor;
-    lastListRefresh=Date.now();listFailed=false;listFailureCode='';void prefetchBodies(rows,e,scope);return;
-   }
-   // History expired: obtain new baseline first, then validate cached IDs. No blind eviction.
-   const baseline=await mailRequest('/mail/changes');cursor=baseline.cursor||'';
-   const known=messages.map(m=>m.id);
-   for(let i=0;i<known.length;i+=40){
-    const d=await mailRequest('/mail/reconcile','POST',{ids:known.slice(i,i+40)});
-    if(!still(e,scope))return;
-    const gone=new Set(d.removed||[]);
-    messages=mergeRows(messages.filter(m=>!gone.has(m.id)),d.messages||[]);
-    for(const id of gone){detailCache.delete(JSON.stringify([scope,id]));await safeCache(localCache.deleteBody(scope,id))}
-   }
+    if(!d.gap&&d.cursor){
+     const removed=new Set(d.removed||[]), rows=d.messages||[];
+     messages=mergeRows(messages.filter(m=>!removed.has(m.id)),rows);
+     for(const id of removed){detailCache.delete(JSON.stringify([scope,id]));await safeCache(localCache.deleteBody(scope,id))}
+     if(!still(e,scope))return;
+     await safeCache(localCache.setList(scope,messages,next,d.cursor));historyCursor=d.cursor;
+     lastListRefresh=Date.now();listFailed=false;listFailureCode='';void prefetchBodies(rows,e,scope);return;
+    }
+    const baseline=await mailRequest('/mail/changes');cursor=baseline.cursor||'';
+    const known=messages.map(m=>m.id);
+    for(let i=0;i<known.length;i+=40){
+     const d=await mailRequest('/mail/reconcile','POST',{ids:known.slice(i,i+40)});
+     if(!still(e,scope))return;
+     const gone=new Set(d.removed||[]);
+     messages=mergeRows(messages.filter(m=>!gone.has(m.id)),d.messages||[]);
+     for(const id of gone){detailCache.delete(JSON.stringify([scope,id]));await safeCache(localCache.deleteBody(scope,id))}
+    }
+   }catch(err){console.warn('Gmail delta fallback to full list',err?.status||'network');cursor=''}
   }
   if(reset&&mailProvider==='gmail'&&!cursor){
    try{const d=await mailRequest('/mail/changes');cursor=d.cursor||''}catch(err){if(err.status!==404)throw err}
@@ -229,7 +365,7 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
  detailActive=m;
  const area=$('mailDetail'), listScroll=$('mailListScroll');
  if(!document.body.classList.contains('mail-reading'))savedScroll=listScroll.scrollTop; document.body.classList.add('mail-reading');
- area.hidden=false; $('mailWorkspace').hidden=true; $('nav').hidden=true;
+ area.hidden=false; $('mailWorkspace').hidden=true; $('nav').hidden=false;
  const back=btn(lang==='zh'?'‹ 返回':'‹ Back',closeDetail,'mail-detail-back');
  if(window.GoldyMailDetailUI?.showLoading)window.GoldyMailDetailUI.showLoading(area,m,{lang,closeDetail});
  else area.replaceChildren(back,el('h2',m.subject||'(无主题)'),el('p',m.from||''),el('p',lang==='zh'?'正在加载…':'Loading…','muted'));
@@ -250,19 +386,19 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
   }
   // Render sanitized content; remote tracking resources require explicit user consent.
   const select=el('select');const o=el('option',t('none'));o.value='';select.append(o);
-  for(const f of state.folders){const opt=el('option',f.name);opt.value=f.id;select.append(opt)}
+  for(const f of visibleFolders()){const opt=el('option',f.name);opt.value=f.id;select.append(opt)}
   select.value=meta(m).folder||'';select.onchange=()=>{state.meta[mk(m)]={...meta(m),folder:select.value};persist()};
   const actions=el('div',undefined,'mail-reading-actions'),category=el('label',t('move'),'mail-reading-category'),pair=el('div',undefined,'mail-reading-pair');category.append(select);actions.append(category,pair);
   if(window.GoldyMailDetailUI?.render){
    window.GoldyMailDetailUI.render(area,{
     m,full,bodies,bodyNode:pre,contentText:content,profile,lang,
-    messages,folders:state.folders,initialFilter:detailFilter,
+    messages,folders:visibleFolders(),initialFilter:detailFilter,
     preferenceScope:owner&&profile?encodeURIComponent(JSON.stringify([owner,mailExtrasProvider(),profile.trim().toLowerCase()])):'',
     getMeta:meta,
     updateMeta:(item,patch)=>{state.meta[mk(item)]={...meta(item),...patch};persist()},
-    moveMail:(item,folderId)=>{if(!state.folders.some(f=>f.id===folderId))return;state.meta[mk(item)]={...meta(item),folder:folderId};persist()},
-    addFolder:(name)=>{const n=String(name||'').trim();if(!n||state.folders.some(x=>x.name===n))return;state.folders.push({id:crypto.randomUUID(),name:n});persist()},
-    deleteFolder:(id)=>{const i=state.folders.findIndex(x=>x.id===id);if(i<0)return;state.folders.splice(i,1);if(filter==='f:'+id)filter='all';for(const k of Object.keys(state.meta)){if(state.meta[k]?.folder===id)delete state.meta[k].folder}persist()},
+    moveMail:(item,folderId)=>{if(!visibleFolders().some(f=>f.id===folderId))return;state.meta[mk(item)]={...meta(item),folder:folderId};persist()},
+    addFolder:(name)=>{const n=String(name||'').trim();if(!n||state.folders.some(x=>x.name===n))return;state.folders.push({id:crypto.randomUUID(),name:n,ownerScope:currentScope()});persist()},
+    deleteFolder:(id)=>{const sc=currentScope();const i=state.folders.findIndex(x=>x.id===id&&isFolderOwnedBy(x,sc));if(i<0)return;state.folders.splice(i,1);if(filter==='f:'+id)filter='all';for(const k of Object.keys(state.meta)){if(k.startsWith('['+JSON.stringify(mailOwner||'')+',')&&state.meta[k]?.folder===id)delete state.meta[k].folder}persist()},
     compose,closeDetail,onSelectMail:(item,scope)=>void openMail(item,scope),
     translateOptions,requestVersion:request,getCurrentVersion:()=>detailVersion
    });
@@ -340,10 +476,10 @@ async function restoreMailbox(){
  }catch(err){console.warn('Mail status unavailable',err.status||'network')}
  finally{restoring=false}
 }
-$('skipBinding').onclick=()=>{bindingView=false;filter='inbox';render()};$('reopenBinding').onclick=()=>{bindingView=true;render()};$('bindGmail').onclick=()=>connect(); $('bindOutlook').onclick=()=>{$('bindHint').textContent=lang==='zh'?'Outlook 授权接口尚未接入。':'Outlook is not available yet.'}; $('bindOther').onclick=()=>{$('bindHint').textContent=lang==='zh'?'其他邮箱授权接口尚未接入。':'Other providers are not available yet.'}; $('clientId').value=state.clientId;$('saveConfig').onclick=()=>{state.clientId=$('clientId').value.trim();if(persist())say('已保存客户端 ID。','Client ID saved.')};$('connect').onclick=connect;$('disconnect').onclick=disconnect;$('refresh').onclick=()=>load(true);$('more').onclick=()=>load(false);$('searchToggle').onclick=()=>{$('search').hidden=!$('search').hidden;if(!$('search').hidden){$('search').focus()}};$('search').oninput=render;$('newFolder').onclick=()=>folderDialog();$('newCategoryShortcut').onclick=()=>folderDialog();$('quickOrganize').onclick=quickOrganize;$('autoOrganize').onclick=autoOrganize;$('sortTime').onclick=()=>{if(sort==='time'&&!mailMark)ascending=!ascending;sort='time';mailMark='';if(filter==='fav'||filter==='star')filter='all';render()};
+$('skipBinding').onclick=()=>{bindingView=false;filter='inbox';render()};$('reopenBinding').onclick=()=>{bindingView=true;render()};$('bindGmail').onclick=()=>connect(); $('bindOutlook').onclick=()=>{$('bindHint').textContent=lang==='zh'?'Outlook 授权接口尚未接入。':'Outlook is not available yet.'}; $('bindOther').onclick=()=>{$('bindHint').textContent=lang==='zh'?'其他邮箱授权接口尚未接入。':'Other providers are not available yet.'}; $('clientId').value=state.clientId;$('saveConfig').onclick=()=>{state.clientId=$('clientId').value.trim();if(persist())say('已保存客户端 ID。','Client ID saved.')};$('connect').onclick=connect;$('disconnect').onclick=disconnect;$('refresh').onclick=()=>load(true);$('more').onclick=()=>load(false);$('searchToggle').onclick=()=>{$('search').hidden=!$('search').hidden;if(!$('search').hidden){$('search').focus()}};$('search').oninput=render;if($('newFolder'))$('newFolder').onclick=()=>folderDialog();$('newCategoryShortcut').onclick=()=>folderDialog();$('quickOrganize').onclick=quickOrganize;$('autoOrganize').onclick=autoOrganize;$('sortTime').onclick=()=>{if(sort==='time'&&!mailMark)ascending=!ascending;sort='time';mailMark='';if(filter==='fav'||filter==='star')filter='all';render()};
 $('sortFolder').onclick=()=>{sort='folder';mailMark='';if(filter==='fav'||filter==='star')filter='all';render()};
 function toggleMailMark(mark){if(filter==='fav'||filter==='star'||filter==='draft')filter='all';mailMark=mailMark===mark?'':mark;render()}
-$('importantFilter').onclick=()=>toggleMailMark('star');$('favoriteFilter').onclick=()=>toggleMailMark('fav');$('attachmentPicker').onchange=e=>{for(const f of e.target.files||[])state.attachments=(state.attachments||[]).concat({id:crypto.randomUUID(),name:f.name,size:f.size,type:f.type});persist();e.target.value='';renderAttachments()};$('clearAttachments').onclick=()=>{if(confirm(lang==='zh'?'清空附件记录？':'Clear attachment records?')){state.attachments=[];persist();renderAttachments()}};$('language').onclick=()=>language(lang==='zh'?'en':'zh');$('nav').onclick=e=>{const b=e.target.closest('[data-route]');if(!b)return;mailMark='';$('nav').querySelectorAll('button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');filter=b.dataset.route==='inbox'?'inbox':b.dataset.route==='sent'?'sent':b.dataset.route==='draft'?'draft':b.dataset.route==='favorites'?'fav':'settings';if(filter==='settings'){$('accounts').scrollIntoView({behavior:'smooth'})}render()};language(lang);
+$('importantFilter').onclick=()=>toggleMailMark('star');$('favoriteFilter').onclick=()=>toggleMailMark('fav');$('attachmentPicker').onchange=e=>{for(const f of e.target.files||[])state.attachments=(state.attachments||[]).concat({id:crypto.randomUUID(),name:f.name,size:f.size,type:f.type});persist();e.target.value='';renderAttachments()};$('clearAttachments').onclick=()=>{if(confirm(lang==='zh'?'清空附件记录？':'Clear attachment records?')){state.attachments=[];persist();renderAttachments()}};$('language').onclick=()=>language(lang==='zh'?'en':'zh');$('nav').onclick=e=>{const b=e.target.closest('[data-route]');if(!b)return;mailMark='';$('nav').querySelectorAll('button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');if(detailActive)closeDetail();filter=b.dataset.route==='inbox'?'inbox':b.dataset.route==='sent'?'sent':b.dataset.route==='draft'?'draft':b.dataset.route==='favorites'?'fav':b.dataset.route==='ai'?'ai':'settings';if(filter==='settings'){$('accounts').scrollIntoView({behavior:'smooth'})}render()};language(lang);
 function mergeRows(previous,incoming){const map=new Map(previous.map(m=>[m.id,m]));for(const m of incoming)map.set(m.id,m);return [...map.values()]}
 function closeDetail(){detailVersion++;detailActive=null;window.GoldyMailDetailUI?.clear?.();document.body.classList.remove('mail-reading');$('mailDetail').hidden=true;$('mailDetail').replaceChildren();render();$('mailListScroll').scrollTop=savedScroll;window.scrollTo(0,0)}
 function syncHeader(){
@@ -416,7 +552,7 @@ let backgroundAttempt='',backgroundBusy=false;
 function mailExtrasProvider(){return 'gmail'}
 function extrasScope(){return mailOwner+'|'+profile+'|'+mailExtrasProvider()}
 function cloudConsent(){try{return !!mailOwner&&localStorage.getItem('goldy.mail.translation.consent.'+mailOwner)==='yes'}catch{return false}}
-function translateOptions(){return {scope:extrasScope(),allowRemote:cloudConsent(),remote:async(texts,source,target)=>{
+function translateOptions(){return {scope:extrasScope(),allowRemote:cloudConsent(),aiUid:mailOwner,checkConsent:()=>cloudConsent(),remote:async(texts,source,target)=>{
  const r=await mailRequest('/mail/translate','POST',{texts,source,target,consent:true});return r.texts;
 }}}
 async function registerBackground(){
@@ -469,6 +605,46 @@ function renderMailExtrasSettings(){
   render();
  });
  panel.append(push,stop,cloud);
+ const cacheCard=el('div',undefined,'mail-cache-card');
+ cacheCard.append(el('strong',zh?'本地缓存与 Google Drive 备份':'Local Cache & Google Drive Backup'));
+ const statLine=el('small',zh?'正在统计本地缓存…':'Checking local cache…');
+ const scope=currentScope();
+ localCache.stats?.(scope).then(s=>{statLine.textContent=zh?`本地已缓存：${s.listCount} 封列表 / ${s.bodyCount} 封正文（持久化：${s.persisted?'已开启':'未开启'}）`:`Cached: ${s.listCount} rows / ${s.bodyCount} bodies (Persistent: ${s.persisted?'On':'Off'})`}).catch(()=>{});
+ const driveStatus=el('small',zh?'绑定 Google Drive 后，缓存将保存在你自己云盘的隐藏空间，不占 Goldy 服务器费用。':'Back up cache to your own Google Drive hidden appDataFolder.');
+ const cBtns=el('div',undefined,'mail-cache-actions');
+ const persistBtn=btn(zh?'开启防清理':'Keep Local',async()=>{const ok=await localCache.requestPersist?.();statLine.textContent=zh?(ok?'已申请浏览器持久化保存':'浏览器暂未授予持久化权限'):(ok?'Persistence enabled':'Persistence unavailable')});
+ const backupBtn=btn(zh?'备份到 Google Drive':'Backup to Drive',async()=>{
+  try{
+   const cid=window.GoldyMailDriveCache?.getClientId(gmailClientId()||state.clientId);
+   if(!cid){const input=window.prompt(zh?'请输入已启用 Google Drive API 的 OAuth Client ID（仅存本机）':'Enter Google OAuth Client ID with Drive API enabled');if(!input)return;localStorage.setItem(window.GoldyMailDriveCache.CLIENT_KEY,input.trim())}
+   const opEpoch=epoch, opScope=currentScope(), guard=()=>still(opEpoch,opScope);let r;try{r=await window.GoldyMailDriveCache.backupSnapshot({clientId:window.GoldyMailDriveCache.getClientId(gmailClientId()||state.clientId),uid:owner,provider:mailExtrasProvider(),email:profile,state,cache:localCache,isStillActive:guard})}catch(e){if(e?.code==='cloud_backup_newer_than_local'&&guard()&&confirm(zh?'云端备份数据比当前设备更新，确定要覆盖云端备份吗？':'Cloud backup is newer than this device. Overwrite cloud backup anyway?')){r=await window.GoldyMailDriveCache.backupSnapshot({clientId:window.GoldyMailDriveCache.getClientId(gmailClientId()||state.clientId),uid:owner,provider:mailExtrasProvider(),email:profile,state,cache:localCache,allowOverwriteNewer:true,isStillActive:guard})}else throw e}if(!guard())return;
+   driveStatus.textContent=zh?`已备份到 Google Drive（${r.rows} 封列表 / ${r.bodies} 封正文）`:`Backed up (${r.rows} rows / ${r.bodies} bodies)`;
+  }catch(err){driveStatus.textContent=(zh?'备份失败：':'Backup failed: ')+(err?.message||'error')}
+ });
+ const restoreBtn=btn(zh?'从 Google Drive 恢复':'Restore from Drive',async()=>{
+  try{
+   const opEpoch=epoch, opScope=currentScope(), guard=()=>still(opEpoch,opScope);let r;try{r=await window.GoldyMailDriveCache.restoreSnapshot({clientId:window.GoldyMailDriveCache.getClientId(gmailClientId()||state.clientId),uid:owner,provider:mailExtrasProvider(),email:profile,cache:localCache,allowOlder:false,isStillActive:guard})}catch(e){if(e?.code==='backup_older_than_local'&&guard()&&confirm(zh?'云端备份数据比本地最新缓存更旧，确定仍要覆盖本地吗？':'Cloud backup data is older than local cache. Overwrite local anyway?')){r=await window.GoldyMailDriveCache.restoreSnapshot({clientId:window.GoldyMailDriveCache.getClientId(gmailClientId()||state.clientId),uid:owner,provider:mailExtrasProvider(),email:profile,cache:localCache,allowOlder:true,isStillActive:guard})}else throw e}if(!guard())return;
+   if(Array.isArray(r.folders)&&r.folders.length){state.folders=mergeScopedFolders(state.folders,r.folders,opScope);persist()}
+   driveStatus.textContent=zh?`已恢复（${r.rows} 封列表 / ${r.bodies} 封正文），刷新列表即可秒看。`:`Restored (${r.rows} rows / ${r.bodies} bodies).`;
+   await hydrateBinding(owner);
+  }catch(err){driveStatus.textContent=(zh?'恢复失败：':'Restore failed: ')+(err?.message||'error')}
+ });
+ const clearBtn=btn(zh?'清空本地缓存':'Clear Local Cache',async()=>{await safeCache(localCache.clearScope?.(scope));detailCache.clear();statLine.textContent=zh?'已清空当前邮箱本地缓存':'Local cache cleared'});
+ const trashBtn=btn(zh?'打开本地回收站':'Open Local Trash',()=>{filter='trash';render()});cBtns.append(persistBtn,backupBtn,restoreBtn,trashBtn,clearBtn);
+ const legacyCount=countLegacyMetaForEmail(profile), legacyFolderCount=(state.folders||[]).filter(f=>f&&!f.ownerScope&&!state.legacyClaimOwners?.folders?.[f.id]).length;
+ if((legacyCount>0||legacyFolderCount>0)&&!isLegacyClaimed(scope)){
+  const legacyNote=el('small',zh?`检测到旧版（2018）未归属数据：${legacyCount} 条星标/收藏/分类标记、${legacyFolderCount} 个旧分类。确认归属当前账号后方可恢复使用（原记录不会被删除）。`:`Found legacy 2018 data: ${legacyCount} item flags, ${legacyFolderCount} folders. Confirm ownership to restore for this account.`);
+  const claimBtn=btn(zh?'确认旧数据归属当前账号':'Claim legacy data for this account',()=>{
+   if(!still(epoch,scope))return;
+   if(!confirm(zh?'确认将当前邮箱匹配的旧版收藏、星标、分类归属到当前 Goldy 账号？旧数据原文会保留，不会影响其他账号。':'Claim matching legacy flags and folders for this account?'))return;
+   const res=claimLegacyDataForScope(scope,profile);
+   say(zh?`已安全恢复 ${res.migratedMeta} 条旧版标记，并开放 ${res.claimedFolders} 个旧分类。`:`Restored ${res.migratedMeta} legacy flags.`, `Restored ${res.migratedMeta} legacy flags.`);
+   render();
+  },'primary');
+  cacheCard.append(legacyNote,claimBtn);
+ }
+ cacheCard.append(statLine,driveStatus,cBtns);
+ panel.append(cacheCard);
 }
 
 /* QQ is a real mailbox provider on the formal /mail/ entry.  Keep the grant
@@ -515,7 +691,7 @@ async function qqDialog(){
  dialog(el('h2',zh?'QQ 邮箱':'QQ Mail'),el('label',zh?'QQ 邮箱地址':'QQ Mail address'),email,el('label',zh?'邮箱授权码':'Mail authorization code'),code,eye,el('small',zh?'绑定成功后安全保存授权，无需重复输入。':'Authorization is securely saved after connecting.'),feedback,save);
 }
 async function disconnect(){
- if(busy)return;busy=true;render();try{await mailRequest(mailProvider==='qq'?'/mail/qq/unbind':'/mail/unbind','POST');const uid=mailOwner;await safeCache(localCache.clearBinding(uid));resetMailbox();bindingView=false;render();say('邮箱已解除绑定。','Mailbox disconnected.')}catch(err){busy=false;render();say('解除绑定失败：'+err.message,'Disconnect failed: '+err.message)}
+ if(busy)return;busy=true;render();try{await mailRequest(mailProvider==='qq'?'/mail/qq/unbind':'/mail/unbind','POST');const uid=mailOwner,sc=currentScope();await safeCache(localCache.clearBinding(uid));await safeCache(localCache.clearScope?.(sc));resetMailbox();bindingView=false;render();say('邮箱已解除绑定。','Mailbox disconnected.')}catch(err){busy=false;render();say('解除绑定失败：'+err.message,'Disconnect failed: '+err.message)}
 }
 async function syncMailbox(){
  if(document.visibilityState==='hidden')return;
@@ -533,13 +709,13 @@ async function syncMailbox(){
    if(profile&&mailProvider==='gmail'){await restoreMailbox();if(!bindingVerified)await detectQQ()}
    else {const linked=await detectQQ();if(!linked)await restoreMailbox()}
   }else if(!bindingView&&Date.now()-lastListRefresh>60000)await load(true);
-  if(bindingVerified&&profile)void registerBackground();
+  maybeMailGuide(uid);if(bindingVerified&&profile){void registerBackground();void localCache.requestPersist?.()}
  }catch(err){console.warn('Mail sync unavailable',err.status||'network')}finally{syncRunning=false;if(syncAgain){syncAgain=false;queueMicrotask(()=>void syncMailbox())}}
 }
 $('bindQQ').onclick=qqDialog;
 $('reopenBinding').addEventListener('click',()=>void detectQQ());
 function mailExtrasProvider(){return mailProvider==='qq'?'qq':'gmail'}
-$('version').textContent=(lang==='zh'?'版本号：':'Version: ')+'Goldy Magic Mail '+MAIL_RELEASE;
+$('version').textContent=(lang==='zh'?'版本号：':'Version: ')+'GoldyAi Mail '+MAIL_RELEASE;
 
 
 
@@ -551,3 +727,5 @@ if('serviceWorker' in navigator){
   warm();window.addEventListener('goldy:account-state',warm,{once:true});window.addEventListener('load',warm,{once:true});
  }).catch(()=>{});
 }
+
+if(typeof module!=='undefined'){module.exports={legacyKeyFor,ensureClaimOwners,isFolderOwnedBy,isLegacyClaimed,countLegacyMetaForEmail,visibleFolders,mergeScopedFolders,claimLegacyDataForScope};}

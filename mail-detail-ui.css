@@ -987,3 +987,68 @@ body.mail-reading.gmd-active #app {
     color: #111 !important;
   }
 }
+
+
+/* === v20261222-2118: keep bottom nav visible inside reader, fix transparent bars, compact toast === */
+body.mail-reading.gmd-active #nav {
+  display: flex !important;
+  z-index: 960 !important;
+}
+#mailDetail.gmd-shell .gmd-util-bar {
+  bottom: calc(var(--goldy-nav-space, 62px) + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 4px 8px 6px !important;
+}
+#mailDetail.gmd-shell .gmd-scroll-area {
+  padding-bottom: calc(var(--goldy-nav-space, 62px) + 74px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#mailDetail.gmd-shell .gmd-strip-card,
+#mailDetail.gmd-shell .gmd-icon-btn,
+#mailDetail.gmd-shell .gmd-lang-capsule,
+#mailDetail.gmd-shell .gmd-mini-btn,
+#mailDetail.gmd-shell .gmd-toggle-meta-btn,
+#mailDetail.gmd-shell .gmd-swipe-btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#mailDetail.gmd-shell .gmd-toast,
+#mailDetail.gmd-shell .gmd-trans-status {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  bottom: calc(var(--goldy-nav-space, 62px) + 64px + env(safe-area-inset-bottom, 0px)) !important;
+  max-width: min(90vw, 340px) !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  z-index: 970 !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.12) !important;
+}
+#mailDetail.gmd-shell .gmd-body-zoom-wrap {
+  transform-origin: top left !important;
+}
+#mailDetail.gmd-shell .gmd-loading-card {
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#mailDetail.gmd-shell .gmd-loading-card h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+#mailDetail.gmd-shell .gmd-loading-snippet {
+  font-size: 13px;
+  opacity: 0.8;
+  line-height: 1.5;
+}
+#mailDetail.gmd-shell .gmd-loading-pill {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: var(--gmd-card-bg);
+  color: var(--gmd-btn-text);
+}

@@ -354,26 +354,22 @@
   }
 
   function showLoading(area, msg, opts) {
-    const zh = (opts.lang || 'zh') === 'zh';
-    document.body.classList.add('gmd-active');
-    area.classList.add('gmd-shell');
-    area.replaceChildren();
-
-    const top = el('header', undefined, 'gmd-top-bar');
-    const back = el('button', undefined, 'gmd-icon-btn');
-    back.type = 'button';
-    back.title = zh ? '返回' : 'Back';
-    back.innerHTML = svg('<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', 18, 18);
-    back.onclick = opts.closeDetail;
-    top.append(back);
-
-    const scroll = el('div', undefined, 'gmd-scroll-area');
-    const subj = el('h1', msg.subject || (zh ? '(无主题)' : '(No subject)'), 'gmd-subject-text');
-    const card = el('div', undefined, 'gmd-body-card');
-    card.append(el('p', zh ? '正在加载邮件内容…' : 'Loading message…'));
-    scroll.append(subj, card);
-
-    area.append(top, scroll);
+    area.className = 'gmd-shell';
+    const zh = !opts || opts.lang !== 'en';
+    const top = el('div', undefined, 'gmd-top-bar');
+    const backBtn = el('button', '‹', 'gmd-icon-btn');
+    backBtn.type = 'button';
+    backBtn.setAttribute('aria-label', zh ? '返回' : 'Back');
+    backBtn.onclick = () => opts?.closeDetail?.();
+    top.append(backBtn);
+    const sc = el('div', undefined, 'gmd-scroll-area');
+    const card = el('div', undefined, 'gmd-loading-card');
+    card.append(el('h3', msg?.subject || (zh ? '(无主题)' : '(No subject)')));
+    if (msg?.from) card.append(el('small', msg.from));
+    if (msg?.snippet) card.append(el('p', msg.snippet, 'gmd-loading-snippet'));
+    card.append(el('span', zh ? '正在后台同步完整正文…' : 'Syncing full message in background…', 'gmd-loading-pill'));
+    sc.append(card);
+    area.replaceChildren(top, sc);
   }
 
   function render(area, ctx) {
@@ -875,9 +871,10 @@
 
     function applyZoom(next) {
       bodyScale = Math.max(0.85, Math.min(2.5, Math.round(next * 100) / 100));
-      zoomWrap.style.transform = 'none';
-      zoomWrap.style.zoom = String(bodyScale);
-      zoomWrap.style.width = `${100 / bodyScale}%`;
+      zoomWrap.style.zoom = '';
+      zoomWrap.style.transformOrigin = 'top left';
+      zoomWrap.style.transform = `scale(${bodyScale})`;
+      zoomWrap.style.width = bodyScale > 1 ? `${100 / bodyScale}%` : '100%';
       zoomBadge.textContent = `${Math.round(bodyScale * 100)}%`;
       zoomBadge.classList.toggle('is-hidden', Math.abs(bodyScale - 1) < 0.02);
     }

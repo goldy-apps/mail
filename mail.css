@@ -613,3 +613,270 @@ body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .ma
 #mailDetail .mail-reading-modes button[aria-pressed=true]{background:var(--ga-selected,var(--soft));color:var(--gh-ink,var(--gold))}
 #mailDetail .mail-detail-text a,#mailDetail .mail-translated-body a{color:var(--gh-ink,var(--gold));text-decoration:underline;overflow-wrap:anywhere}
 body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .mail-brand-with-address{line-height:1.28!important}
+
+
+/* === GoldyAi Mail v20261222-2118 === */
+/* Push header email address to bottom-left below title */
+body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .mail-brand-with-address {
+  align-self: start !important;
+  padding-top: 2px !important;
+}
+body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .mail-header-address {
+  align-self: end !important;
+  justify-self: start !important;
+  margin-top: 6px !important;
+  padding-bottom: 1px !important;
+  opacity: 0.78;
+}
+
+/* Merged sort + tool row, transparent floating container inside scroll area */
+#app #mailWorkspace .mail-home-controls {
+  background: transparent !important;
+  margin: 2px 0 6px !important;
+}
+#app #mailWorkspace .mail-merged-bar {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+#app #mailWorkspace .mail-merged-bar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 2px !important;
+  font-size: clamp(9.5px, 2.5vw, 11.5px) !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid var(--gh-border, var(--line)) !important;
+  white-space: nowrap;
+}
+#app #mailWorkspace .mail-merged-bar > button .drive-tool-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+#app #mailWorkspace .mail-home-folders {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin: 2px 0 6px !important;
+}
+#app #mailWorkspace .mail-home-folders .drive-shortcut {
+  background: rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: none !important;
+}
+#app #mailWorkspace .mail-home-folders .drive-shortcut-empty {
+  background: transparent !important;
+}
+
+/* Homepage sender avatars + swipe-to-delete row */
+#app .mail-row-wrap {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+#app .mail-row-wrap .mail-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--goldy-page-bg, #f8f6f1);
+  border-bottom: 0;
+  padding: 10px 2px;
+  transition: transform 0.18s ease;
+  touch-action: pan-y;
+}
+#app .mail-row-wrap .mail-row.swiping {
+  transition: none;
+}
+#app .mail-swipe-del {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #d94343;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  z-index: 0;
+}
+#app .mail-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  user-select: none;
+}
+#app .mail-row > .mail-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+#app .mail-row > .mail-open small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact folder chip grid + icon/color picker inside dialog */
+#dialog .folder-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+#dialog .folder-icon-btn {
+  min-height: 36px;
+  padding: 4px;
+  font-size: 18px;
+  border-radius: 10px;
+}
+#dialog .folder-icon-btn.selected {
+  outline: 2px solid var(--gh-ink, var(--gold));
+  background: var(--soft);
+}
+#dialog .folder-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+#dialog .folder-color-dot {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0,0,0,0.08);
+}
+#dialog .folder-color-dot.selected {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#dialog .folder-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+#dialog .folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  min-height: 30px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+#dialog .folder-chip-del {
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+  min-height: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* AI workspace & Google Drive cache settings */
+#app #aiWorkspace .mail-ai-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 20px;
+}
+#app #aiWorkspace .mail-ai-head h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--gh-ink, var(--gold));
+}
+#app #aiWorkspace .mail-ai-card,
+#app .mail-cache-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#app #aiWorkspace .mail-ai-key-row {
+  display: flex;
+  gap: 6px;
+}
+#app #aiWorkspace .mail-ai-key-row input,
+#app #aiWorkspace .mail-ai-model-input,
+#app #aiWorkspace textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #faf9f6;
+}
+#app #aiWorkspace .mail-ai-icon-btn {
+  flex: none;
+  width: 40px;
+  padding: 0;
+}
+#app #aiWorkspace .mail-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#app #aiWorkspace .mail-ai-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--gh-ink, var(--gold));
+  border: 1px solid var(--gh-border, var(--line));
+}
+#app #aiWorkspace .mail-ai-actions,
+#app .mail-cache-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#app #aiWorkspace .mail-ai-output {
+  margin: 4px 0 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f8f6f1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+#app #aiWorkspace .mail-ai-link {
+  font-size: 12px;
+  color: var(--gh-ink, var(--gold));
+  text-decoration: underline;
+}
+#nav button {
+  font-size: 11px;
+  padding: 4px 2px;
+}

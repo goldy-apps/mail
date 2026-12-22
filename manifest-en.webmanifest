@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Goldy Mail",
-  "short_name": "Goldy Mail",
+  "name": "GoldyAi Mail",
+  "short_name": "GoldyAi Mail",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
