@@ -1052,3 +1052,54 @@ body.mail-reading.gmd-active #nav {
   background: var(--gmd-card-bg);
   color: var(--gmd-btn-text);
 }
+
+/* Shared folder component, used in both reader and list. Original reader height retained. */
+.goldy-shared-folders {
+  --gmd-card-w: calc((min(100vw, 780px) - 16px - 24px) / 7);
+  display:flex; align-items:center; gap:4px; padding:4px 8px 6px;
+  box-sizing:border-box; min-width:0;
+}
+:is(#mailDetail.gmd-shell,#app #mailWorkspace) .goldy-shared-folders .gmd-strip-card,
+#dialog .folder-manager-rail .gmd-strip-card {
+  box-sizing:border-box; position:relative; flex:0 0 var(--gmd-card-w,51px);
+  width:var(--gmd-card-w,51px); min-width:var(--gmd-card-w,51px);
+  height:44px; min-height:44px; padding:4px 2px 3px; margin:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  border-radius:9px; border:1px solid var(--gmd-border-soft);
+  background:var(--gmd-card-bg)!important; color:var(--gmd-btn-text)!important; box-shadow:none;
+  backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+:is(#mailDetail.gmd-shell,#app #mailWorkspace) .goldy-shared-folders .gmd-strip-card.is-active,
+#dialog .folder-manager-rail .gmd-strip-card.is-active {
+ background:color-mix(in srgb,var(--gmd-primary) min(100%,calc(var(--gmd-alpha) + 22%)),transparent)!important;
+ border-color:var(--gmd-primary)!important;
+}
+:is(#mailDetail.gmd-shell,#app #mailWorkspace) .goldy-shared-folders .gmd-strip-card.has-folder-color {
+ border-color:var(--folder-color)!important;
+ background:color-mix(in srgb,var(--folder-color) 15%,transparent)!important;
+}
+:is(#mailDetail.gmd-shell,#app #mailWorkspace) .goldy-shared-folders .has-folder-color.is-active {
+ background:color-mix(in srgb,var(--folder-color) 40%,transparent)!important;
+}
+.goldy-shared-folders .gmd-card-label,#dialog .folder-manager-rail .gmd-card-label {
+ font-size:10px; font-weight:500; line-height:1.1; color:var(--gmd-btn-text)!important;
+ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+}
+.goldy-shared-folders .goldy-folder-icon-row {display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;height:17px}
+.goldy-shared-folders .goldy-folder-count {font-size:9px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goldy-shared-folders .goldy-folder-emoji {font-size:14px;line-height:1}
+:is(#mailDetail.gmd-shell,#app #mailWorkspace) .goldy-shared-folders .gmd-middle-scroll {
+ flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;
+ padding:4px 0;margin:-4px 0;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;
+}
+.goldy-shared-folders .gmd-middle-scroll::-webkit-scrollbar {display:none}
+.goldy-shared-folders .is-drop-target {outline:2px dashed var(--gmd-primary)}
+#mailDetail.gmd-shell .gmd-subject-text {font-size:15px!important}
+#mailDetail.gmd-shell .gmd-body-zoom-wrap,
+#mailDetail.gmd-shell .gmd-body-zoom-wrap :is(p,div,span,strong,b,em,i,ul,ol,li,table,td,th,pre,blockquote,h1,h2,h3,h4,h5,h6,.mail-detail-text,.mail-detail-html) {font-size:15px!important}
+#mailDetail.gmd-shell .gmd-body-zoom-wrap a,
+#mailDetail.gmd-shell .gmd-body-zoom-wrap a * {font-size:8px!important}
+html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
+ display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ position:fixed!important;bottom:0!important;z-index:1001!important;visibility:visible!important;
+}

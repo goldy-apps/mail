@@ -42,8 +42,10 @@
   function walk(p,depth){
    if(!p||depth>12||++seen>120||p.filename)return;
    const mime=String(p.mimeType||'').toLowerCase(), data=p.body?.data;
+   const header=name=>p.headers?.find(h=>String(h.name).toLowerCase()===name)?.value||'';
+   if(/^attachment\b/i.test(header('content-disposition')))return;
    if(typeof data==='string'&&data.length<=2000000&&((mime==='text/html'&&!html)||(mime==='text/plain'&&!text))){
-    try{const s=new TextDecoder().decode(Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));if(mime==='text/html')html=s;else text=s}catch{}
+    try{const b64=data.replace(/-/g,'+').replace(/_/g,'/').replace(/\s/g,'');const bytes=Uint8Array.from(atob(b64.padEnd(Math.ceil(b64.length/4)*4,'=')),c=>c.charCodeAt(0));const charset=header('content-type').match(/charset\s*=\s*["']?([^;"'\s]+)/i)?.[1]||'utf-8';let s;try{s=new TextDecoder(charset).decode(bytes)}catch{s=new TextDecoder().decode(bytes)}if(mime==='text/html')html=s;else text=s}catch{}
    }
    if(Array.isArray(p.parts))for(const part of p.parts.slice(0,120))walk(part,depth+1);
   }

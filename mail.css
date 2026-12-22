@@ -880,3 +880,31 @@ body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .ma
   font-size: 11px;
   padding: 4px 2px;
 }
+
+/* Mail home: fixed header controls and shared seven-card folder strip. */
+html body:not(.mail-reading):has(#mailWorkspace:not([hidden])) #app {
+ padding-top:0!important;padding-left:0!important;padding-right:0!important;
+ margin-top:0!important;min-height:0!important;
+}
+#app #mailWorkspace .mail-home-controls {margin:0!important;padding:0 8px!important}
+#app #mailWorkspace .mail-merged-bar {margin:0!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#app #mailWorkspace .goldy-shared-folders.mail-home-folders {margin:0!important;height:54px;flex:none}
+#app #mailListScroll {padding:0 8px;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden}
+#app #mailListScroll #version {display:block!important;position:static!important;visibility:visible!important;text-align:center;font-size:10px;margin:12px 0}
+html body > #nav[data-goldy-main-nav]:not([hidden]) {display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#app .mail-row-wrap .mail-row {height:72px;min-height:72px;max-height:72px;padding:4px 2px;gap:8px}
+#app .mail-row-copy {flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+#app .mail-row-copy .mail-open {display:block;width:100%;height:38px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;text-align:left;line-height:19px}
+#app .mail-row-subject {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:14px}
+#app .mail-row-foot {display:flex;align-items:center;gap:6px;height:22px;min-height:22px}
+#app .mail-row-foot small {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .mail-row-foot :is(.star,.heart) {padding:0;width:24px;min-width:24px;height:22px;min-height:22px;border:0;background:none;line-height:22px;box-shadow:none;font-size:18px;color:var(--gh-ink,var(--gold))}
+#app .mail-swipe-del {inset:0 0 0 auto;opacity:1}
+#app .mail-avatar img {width:100%;height:100%;object-fit:cover;border-radius:50%}
+#dialog .folder-manager-tabs {display:flex;gap:6px;position:sticky;top:0;background:var(--paper);z-index:2}
+#dialog .folder-manager-tabs button {flex:1}
+#dialog .folder-manager-rail,#dialog .folder-icon-grid {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;scrollbar-width:none;touch-action:pan-x}
+#dialog .folder-icon-grid button {flex:0 0 40px}
+/* Shared chrome appends its own footer to #app; list view uses the same release text at the scroll tail. */
+body:not(.mail-reading):has(#mailWorkspace:not([hidden])) #app > .goldy-release-version,
+body.mail-reading #app > .goldy-release-version {display:none!important}

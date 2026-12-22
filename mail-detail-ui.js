@@ -56,7 +56,7 @@
     { id: 'inbox', zh: '收件箱', en: 'Inbox', icon: 'inbox', builtin: true },
     { id: 'sent', zh: '已发送', en: 'Sent', icon: 'send', builtin: true },
     { id: 'fav', zh: '收藏', en: 'Fav', icon: 'star', builtin: true },
-    { id: 'star', zh: '重点', en: 'Star', icon: 'star', builtin: true }
+    { id: 'star', zh: '重要', en: 'Star', icon: 'star', builtin: true }
   ];
 
   const DEFAULT_UTILS = [
@@ -353,6 +353,31 @@
     if (area) area.classList.remove('gmd-shell', 'is-editing');
   }
 
+  function renderFolderBar(bar, opts) {
+    const {lang, messages, folders, getMeta, active, select, manage, drop} = opts;
+    const zh=lang==='zh', L=(a,b)=>zh?a:b;
+    const entries=[{id:'all',label:L('全部','All'),icon:'all'},...BUILTIN_FOLDERS.map(f=>({...f,label:zh?f.zh:f.en})),...folders.map(f=>({id:'f:'+f.id,rawId:f.id,label:f.name,customIcon:f.icon,color:f.color}))];
+    const rows=messages.filter(m=>!m.labelIds?.includes('TRASH')&&!getMeta(m).localTrash);
+    const count=f=>rows.filter(m=>{const x=getMeta(m),l=m.labelIds||[];return f.id==='all'||f.id==='inbox'&&l.includes('INBOX')||f.id==='sent'&&l.includes('SENT')||f.id==='fav'&&x.fav||f.id==='star'&&x.star||f.rawId&&x.folder===f.rawId}).length;
+    const prev=bar.querySelector('.gmd-middle-scroll')?.scrollLeft||0;
+    bar.classList.add('goldy-shared-folders');
+    const make=(f,edge=false)=>{
+      const card=el('button',undefined,'gmd-strip-card'+(edge?' is-fixed-edge':'')+(active===f.id?' is-active':''));
+      card.type='button';card.title=f.label;card.setAttribute('aria-pressed',String(active===f.id));
+      const top=el('span',undefined,'goldy-folder-icon-row');
+      if(f.customIcon)top.append(el('span',f.customIcon,'goldy-folder-emoji'));else top.innerHTML=svg(ICON_PATHS[f.icon]||ICON_PATHS.box,14,14);
+      if(f.id==='add')card.dataset.folderAdd='true';if(f.id!=='add')top.append(el('span',String(count(f)),'goldy-folder-count'));
+      card.append(top,el('span',f.label,'gmd-card-label'));
+      if(/^#[0-9a-f]{6}$/i.test(f.color||'')){card.style.setProperty('--folder-color',f.color);card.classList.add('has-folder-color')}
+      card.onclick=()=>f.id==='add'?manage():select(f.id);
+      if(f.rawId){card.dataset.mailFolder=f.rawId;card.ondragover=e=>{e.preventDefault();card.classList.add('is-drop-target')};card.ondragleave=()=>card.classList.remove('is-drop-target');card.ondrop=e=>{e.preventDefault();card.classList.remove('is-drop-target');drop?.(f.rawId,e.dataTransfer.getData('text/plain'))}}
+      return card;
+    };
+    const middle=el('div',undefined,'gmd-middle-scroll');
+    const hidden=new Set(opts.hiddenFolders?.()||[]);for(const f of entries.slice(1))if(!hidden.has(f.id))middle.append(make(f));
+    bar.replaceChildren(make(entries[0],true),middle,make({id:'add',label:L('新增','Add'),icon:'plus'},true));middle.scrollLeft=prev;
+  }
+
   function showLoading(area, msg, opts) {
     area.className = 'gmd-shell';
     const zh = !opts || opts.lang !== 'en';
@@ -461,7 +486,7 @@
       return list.filter(item => {
         const labels = item.labelIds || [];
         const im = getMeta(item) || {};
-        if (labels.includes('TRASH')) return false;
+        if (labels.includes('TRASH') || im.localTrash) return false;
         if (activeFolderId === 'all') return true;
         if (activeFolderId === 'inbox') return labels.includes('INBOX');
         if (activeFolderId === 'sent') return labels.includes('SENT');
@@ -473,7 +498,7 @@
     }
 
     function allFolderEntries() {
-      const custom = (folders || []).map(f => ({
+      const custom = (ctx.getFolders() || []).map(f => ({
         id: 'f:' + f.id,
         rawId: f.id,
         label: f.name,
@@ -559,127 +584,12 @@
     const folderBar = el('section', undefined, 'gmd-folder-bar');
     folderBar.setAttribute('aria-label', L('文件夹栏', 'Folders'));
 
-    const folderAllBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
-    folderAllBtn.type = 'button';
-    folderAllBtn.innerHTML = `${svg(ICON_PATHS.all, 14, 14)}<span class="gmd-card-label">${L('全部', 'All')}</span>`;
-    folderAllBtn.onclick = () => {
-      if (editMode) { setEditMode(false); return; }
-      activeFolderId = 'all';
-      renderFolders();
-      updateSwipeStatus();
-      toast(L('已切换：全部', 'Folder: All'));
-    };
-
-    const folderMid = el('div', undefined, 'gmd-middle-scroll');
-
-    const folderAddBtn = el('button', undefined, 'gmd-strip-card is-fixed-edge');
-    folderAddBtn.type = 'button';
-    folderAddBtn.innerHTML = `${svg(ICON_PATHS.plus, 14, 14)}<span class="gmd-card-label">${L('新增', 'Add')}</span>`;
-    folderAddBtn.onclick = openFolderManagerSheet;
-
-    folderBar.append(folderAllBtn, folderMid, folderAddBtn);
-
-    function bindDropTarget(node, entry) {
-      if (entry.builtin) return;
-      node.addEventListener('dragover', e => {
-        e.preventDefault();
-        node.classList.add('is-drop-target');
-      });
-      node.addEventListener('dragleave', () => node.classList.remove('is-drop-target'));
-      node.addEventListener('drop', e => {
-        e.preventDefault();
-        node.classList.remove('is-drop-target');
-        moveMail(m, entry.rawId);
-        activeFolderId = entry.id;
-        renderFolders();
-        updateSwipeStatus();
-        toast(L(`已移入「${entry.label}」`, `Moved to ${entry.label}`));
-      });
-    }
-
     function renderFolders() {
-      folderAllBtn.classList.toggle('is-active', activeFolderId === 'all');
-      const hidden = new Set(loadJson(FOLDER_HIDDEN_KEY, []));
-      const entries = allFolderEntries().filter(f => !hidden.has(f.id));
-      folderMid.replaceChildren();
-      for (const f of entries) {
-        const card = el('button', undefined, 'gmd-strip-card' + (f.id === activeFolderId ? ' is-active' : ''));
-        card.type = 'button';
-        card.innerHTML = `<span class="gmd-minus-badge" data-rm="${esc(f.id)}">−</span>${svg(ICON_PATHS[f.icon] || ICON_PATHS.box, 14, 14)}<span class="gmd-card-label">${esc(f.label)}</span>`;
-        attachLongPress(card);
-        card.addEventListener('click', e => {
-          if (e.target.dataset && e.target.dataset.rm) {
-            e.stopPropagation();
-            if (f.builtin) {
-              hidden.add(f.id);
-              saveJson(FOLDER_HIDDEN_KEY, [...hidden]);
-              if (activeFolderId === f.id) activeFolderId = 'all';
-              toast(L(`已隐藏「${f.label}」，可在「新增」中加回`, `Hidden ${f.label}`));
-            } else {
-              if (!confirm(L('删除此分类？邮件原件不会删除。', 'Delete this folder? Original messages will not be deleted.'))) return;
-              deleteFolder(f.rawId);
-              if (activeFolderId === f.id) activeFolderId = 'all';
-              toast(L(`已删除文件夹「${f.label}」`, `Deleted ${f.label}`));
-            }
-            renderFolders();
-            updateSwipeStatus();
-            return;
-          }
-          if (editMode) return;
-          activeFolderId = f.id;
-          renderFolders();
-          updateSwipeStatus();
-          toast(L(`已切换：${f.label}`, `Folder: ${f.label}`));
-        });
-        bindDropTarget(card, f);
-        folderMid.append(card);
-      }
-    }
-
-    function openFolderManagerSheet() {
-      setEditMode(false);
-      openSheet(
-        L('新增 / 管理文件夹', 'Manage Folders'),
-        `<div style="display:flex;gap:6px;">
-          <input class="gmd-sheet-input" id="gmd-new-folder" maxlength="20" placeholder="${L('输入新文件夹名', 'New folder name')}">
-          <button type="button" class="gmd-sheet-btn" id="gmd-add-folder-confirm" style="padding:0 16px;flex-shrink:0;">${L('添加', 'Add')}</button>
-        </div>
-        <div style="font-size:11px;color:var(--gmd-muted);">${L('已存在文件夹（点击增减显示）：', 'Toggle visibility:')}</div>
-        <div style="display:flex;flex-direction:column;gap:6px;" id="gmd-folder-lib"></div>`,
-        s => {
-          const draw = () => {
-            const box = s.querySelector('#gmd-folder-lib');
-            const hidden = new Set(loadJson(FOLDER_HIDDEN_KEY, []));
-            box.replaceChildren();
-            for (const f of allFolderEntries()) {
-              const row = el('div', undefined, 'gmd-lib-row');
-              const on = !hidden.has(f.id);
-              row.append(el('span', f.label));
-              const tog = el('button', on ? L('显示中', 'Shown') : L('已移除', 'Hidden'), 'gmd-lib-toggle' + (on ? ' is-on' : ''));
-              tog.type = 'button';
-              tog.onclick = () => {
-                if (hidden.has(f.id)) hidden.delete(f.id); else hidden.add(f.id);
-                saveJson(FOLDER_HIDDEN_KEY, [...hidden]);
-                draw();
-                renderFolders();
-              };
-              row.append(tog);
-              box.append(row);
-            }
-          };
-          draw();
-          s.querySelector('#gmd-add-folder-confirm').onclick = () => {
-            const inp = s.querySelector('#gmd-new-folder');
-            const name = inp.value.trim();
-            if (!name) return;
-            addFolder(name);
-            inp.value = '';
-            draw();
-            renderFolders();
-            toast(L(`已新增文件夹：${name}`, `Added: ${name}`));
-          };
-        }
-      );
+      renderFolderBar(folderBar,{lang,messages,folders:ctx.getFolders(),getMeta,active:activeFolderId,hiddenFolders:ctx.hiddenFolders,
+        select:id=>{activeFolderId=id;ctx.onFolderSelect?.(id);renderFolders();updateSwipeStatus()},
+        manage:()=>{setEditMode(false);ctx.manageFolders(()=>{renderFolders();updateSwipeStatus()})},
+        drop:id=>{moveMail(m,id);activeFolderId='f:'+id;ctx.onFolderSelect?.(activeFolderId);renderFolders();updateSwipeStatus()}
+      });
     }
 
     // ============ 3. SCROLL AREA ============
@@ -814,13 +724,13 @@
     const heartBtn = miniBtn(L('爱心收藏', 'Favorite'), svg('<path d="M12 20s-7-4.5-9-8.5C1.5 8 4 5 7.5 5c2 0 3.5 1 4.5 2.5C13 6 14.5 5 16.5 5 20 5 22.5 8 21 11.5 19 15.5 12 20 12 20z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), () => {
       const nextVal = !getMeta(m).fav;
       updateMeta(m, { fav: nextVal });
-      heartBtn.classList.toggle('is-heart', nextVal);
+      heartBtn.classList.toggle('is-heart', nextVal);renderFolders();
       toast(nextVal ? L('已爱心收藏', 'Favorited') : L('已取消收藏', 'Unfavorited'));
     }, msgMeta.fav ? 'is-heart' : '');
     const starBtn = miniBtn(L('星星标重点', 'Important'), svg('<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9L12 3z" stroke="currentColor" stroke-width="1.8"/>', 13, 13), () => {
       const nextVal = !getMeta(m).star;
       updateMeta(m, { star: nextVal });
-      starBtn.classList.toggle('is-on', nextVal);
+      starBtn.classList.toggle('is-on', nextVal);renderFolders();
       toast(nextVal ? L('已标星重点', 'Marked important') : L('已取消星标', 'Unstarred'));
     }, msgMeta.star ? 'is-on' : '');
     const colorBtn = miniBtn(L('自定义邮件颜色', 'Color mark'), svg('<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-1.5-.5-2 1-1.5 2.5-1.5h1.5a4 4 0 0 0 4-4C21.5 6.8 17.2 3 12 3z" stroke="currentColor" stroke-width="1.7"/>', 13, 13), openColorSheet);
@@ -1256,7 +1166,7 @@
     }
 
     function openMoveSheet() {
-      const custom = (folders || []);
+      const custom = ctx.getFolders();
       const html = custom.length
         ? custom.map(f => `<button type="button" class="gmd-sheet-close" style="text-align:left;padding:9px 12px;" data-mv="${esc(f.id)}">${esc(f.name)}</button>`).join('')
         : `<div style="font-size:12px;color:var(--gmd-muted);">${L('暂无自定义文件夹，请先在第二排「新增」创建。', 'No custom folders yet.')}</div>`;
@@ -1442,8 +1352,8 @@
     syncDetailContrast();
 
     // Pre-fetch translation quietly in background if available
-    void runTranslation(false);
+    if (!ctx.loading) void runTranslation(false);
   }
 
-  root.GoldyMailDetailUI = { render, showLoading, clear };
+  root.GoldyMailDetailUI = { render, renderFolderBar, showLoading, clear };
 })(window);
