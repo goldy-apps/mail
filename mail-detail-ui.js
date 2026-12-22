@@ -46,6 +46,7 @@
     star: '<path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.1l5.9-.8L12 3z" stroke="currentColor" stroke-width="1.7"/>',
     note: '<path d="M4 4h16v12l-4 4H4V4z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     save: '<path d="M12 3v12M8 11l4 4 4-4M4 17v3h16v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    speak: '<path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     translate: '<path d="M4 6h10M9 4v2M6 6c1 4 3.5 7 6 9M12 6c-1 3.5-3 6.5-6 9M14 20l3.5-9L21 20M15.2 17h4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     attach: '<path d="M21 11.5l-9.2 9.2a5 5 0 0 1-7-7l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     format: '<path d="M4 6h16M4 12h10M4 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="12" r="2.2" stroke="currentColor" stroke-width="1.6"/>',
@@ -54,7 +55,9 @@
 
   const BUILTIN_FOLDERS = [
     { id: 'inbox', zh: '收件箱', en: 'Inbox', icon: 'inbox', builtin: true },
+    { id: 'unread', zh: '未读', en: 'Unread', icon: 'inbox', builtin: true },
     { id: 'sent', zh: '已发送', en: 'Sent', icon: 'send', builtin: true },
+    { id: 'trash', zh: '已删除', en: 'Trash', icon: 'trash', builtin: true },
     { id: 'fav', zh: '收藏', en: 'Fav', icon: 'star', builtin: true },
     { id: 'star', zh: '重要', en: 'Star', icon: 'star', builtin: true }
   ];
@@ -63,6 +66,7 @@
     { id: 'attach', zh: '附件', en: 'Files', icon: 'attach' },
     { id: 'note', zh: '备注', en: 'Note', icon: 'note' },
     { id: 'save', zh: '保存', en: 'Save', icon: 'save' },
+    { id: 'speak', zh: '朗读', en: 'Read', icon: 'speak' },
     { id: 'translate', zh: '翻译', en: 'Trans', icon: 'translate' },
     { id: 'format', zh: '格式', en: 'Format', icon: 'format' },
     { id: 'delete', zh: '删除', en: 'Delete', icon: 'trash' },
@@ -84,6 +88,9 @@
   let toastTimer = null;
   let activeFolderId = 'all';
   let metaHidden = false;
+  const FOLDER_BAR_OPEN_KEY = 'goldy.mail.detail.folderBarOpen';
+  const FOLDER_ORDER_KEY = 'goldy.mail.detail.folderOrder';
+  let folderBarOpen = getStoredStr(FOLDER_BAR_OPEN_KEY, '0') === '1';
   let transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
 
   function loadJson(k, fallback) {
@@ -346,6 +353,7 @@
   }
 
   function clear() {
+    try { root.GoldyMailVoice?.stop?.(); } catch {}
     editMode = false;
     bodyScale = 1;
     document.body.classList.remove('gmd-active');
@@ -357,8 +365,11 @@
     const {lang, messages, folders, getMeta, active, select, manage, drop} = opts;
     const zh=lang==='zh', L=(a,b)=>zh?a:b;
     const entries=[{id:'all',label:L('全部','All'),icon:'all'},...BUILTIN_FOLDERS.map(f=>({...f,label:zh?f.zh:f.en})),...folders.map(f=>({id:'f:'+f.id,rawId:f.id,label:f.name,customIcon:f.icon,color:f.color}))];
-    const rows=messages.filter(m=>!m.labelIds?.includes('TRASH')&&!getMeta(m).localTrash);
-    const count=f=>rows.filter(m=>{const x=getMeta(m),l=m.labelIds||[];return f.id==='all'||f.id==='inbox'&&l.includes('INBOX')||f.id==='sent'&&l.includes('SENT')||f.id==='fav'&&x.fav||f.id==='star'&&x.star||f.rawId&&x.folder===f.rawId}).length;
+    const isTrash=m=>Boolean(m.labelIds?.includes('TRASH')||getMeta(m).localTrash);
+    const isUnread=m=>Boolean((m.labelIds?.includes('UNREAD')||m.unread===true||m.read===false)&&!getMeta(m).localRead);
+    const rows=messages.filter(m=>!isTrash(m));
+    const trashRows=messages.filter(isTrash);
+    const count=f=>f.id==='trash'?trashRows.length:rows.filter(m=>{const x=getMeta(m),l=m.labelIds||[];return f.id==='all'||f.id==='inbox'&&l.includes('INBOX')||f.id==='unread'&&isUnread(m)||f.id==='sent'&&l.includes('SENT')||f.id==='fav'&&x.fav||f.id==='star'&&x.star||f.rawId&&x.folder===f.rawId}).length;
     const prev=bar.querySelector('.gmd-middle-scroll')?.scrollLeft||0;
     bar.classList.add('goldy-shared-folders');
     const make=(f,edge=false)=>{
@@ -374,7 +385,36 @@
       return card;
     };
     const middle=el('div',undefined,'gmd-middle-scroll');
-    const hidden=new Set(opts.hiddenFolders?.()||[]);for(const f of entries.slice(1))if(!hidden.has(f.id))middle.append(make(f));
+    const hidden=new Set([...(opts.hiddenFolders?.()||[]),...(opts.extraHidden||[])]);
+    const order=loadJson(FOLDER_ORDER_KEY,[]);
+    const items=entries.slice(1).filter(f=>!hidden.has(f.id));
+    if(Array.isArray(order)&&order.length){
+      items.sort((a,b)=>{
+        const ia=order.indexOf(a.id),ib=order.indexOf(b.id);
+        if(ia===-1&&ib===-1)return 0;if(ia===-1)return 1;if(ib===-1)return -1;return ia-ib;
+      });
+    }
+    for(const f of items){
+      const card=make(f);
+      card.dataset.sortId=f.id;
+      if(opts.withEditBadges){
+        const badge=el('span','−','gmd-minus-badge');
+        badge.dataset.rmFolder=f.id;
+        card.prepend(badge);
+        opts.attachCardEdit?.(card,middle,FOLDER_ORDER_KEY);
+      }
+      card.addEventListener('click',e=>{
+        if(e.target?.dataset?.rmFolder){
+          e.stopPropagation();
+          const cur=new Set(loadJson(FOLDER_HIDDEN_KEY,[]));
+          cur.add(f.id);saveJson(FOLDER_HIDDEN_KEY,[...cur]);
+          opts.onRemoveFolder?.(f.id);
+          return;
+        }
+        if(opts.isEditing?.()){e.preventDefault();e.stopPropagation();return;}
+      },true);
+      middle.append(card);
+    }
     bar.replaceChildren(make(entries[0],true),middle,make({id:'add',label:L('新增','Add'),icon:'plus'},true));middle.scrollLeft=prev;
   }
 
@@ -405,13 +445,15 @@
       translateOptions, requestVersion, getCurrentVersion
     } = ctx;
     const zh = lang === 'zh';
-    const formatKey = ctx.preferenceScope ? FORMAT_PREFIX + ctx.preferenceScope : '';
+    const pScope = ctx.preferenceScope || '';
+    const scopedKey = (base) => pScope ? `${base}::${pScope}` : base;
+    const formatKey = pScope ? FORMAT_PREFIX + pScope : '';
     const L = (z, e) => (zh ? z : e);
 
     // Determine initial folder scope from filter or message metadata
     if (ctx.initialFilter) {
       if (ctx.initialFilter.startsWith('f:')) activeFolderId = ctx.initialFilter;
-      else if (['inbox', 'sent', 'fav', 'star', 'all'].includes(ctx.initialFilter)) activeFolderId = ctx.initialFilter;
+      else if (['inbox', 'unread', 'sent', 'trash', 'fav', 'star', 'all'].includes(ctx.initialFilter)) activeFolderId = ctx.initialFilter;
       else activeFolderId = 'all';
     }
 
@@ -423,8 +465,9 @@
     transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
 
     const sender = parseSender(full.from || m.from || '');
-    const toRaw = full.to || (full.payload?.headers?.find(h => h.name.toLowerCase() === 'to')?.value) || '';
-    const recipient = toRaw ? parseSender(toRaw) : {name: L('未知', 'Unknown'), email: ''};
+    const headerVal = (k) => (full.payload?.headers?.find(h => String(h.name || '').toLowerCase() === k)?.value) || '';
+    const toRaw = full.to || m.to || full.deliveredTo || m.deliveredTo || headerVal('to') || headerVal('delivered-to') || headerVal('x-original-to') || profile || '';
+    const recipient = toRaw ? parseSender(toRaw) : {name: profile || L('当前邮箱', 'My Mailbox'), email: profile || ''};
     const dateStr = Number(m.internalDate)
       ? new Date(Number(m.internalDate)).toLocaleString(zh ? 'zh-CN' : 'en-AU')
       : String(full.date || '');
@@ -578,14 +621,102 @@
       compose({ subject: 'Fwd: ' + subjectStr, body: buildComposeBody(contentText) });
     });
 
-    topBar.append(backBtn, langCapsule, shareBtn, themeBtn, replyTopBtn, composeNewBtn, forwardTopBtn);
+    const folderToggleBtn = makeIconBtn(L('显示/收起文件夹栏', 'Toggle folder bar'), '<path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', () => {
+      folderBarOpen = !folderBarOpen;
+      setStoredStr(FOLDER_BAR_OPEN_KEY, folderBarOpen ? '1' : '0');
+      folderBar.classList.toggle('is-collapsed', !folderBarOpen);
+      area.classList.toggle('has-folder-bar-open', folderBarOpen);
+      folderToggleBtn.classList.toggle('is-open', folderBarOpen);
+    });
+    folderToggleBtn.classList.add('gmd-folder-toggle-btn');
+    folderToggleBtn.classList.toggle('is-open', folderBarOpen);
+
+    const readMailText = () => {
+      const showingTrans = transState.translated && transState.mode === 'translated';
+      const titlePart = showingTrans ? (transState.titleText || subjectStr) : subjectStr;
+      const bodyPart = showingTrans ? (transState.bodyText || contentText || bodies.text || '') : (contentText || bodies.text || '');
+      return [titlePart, bodyPart].filter(Boolean).join('。 ');
+    };
+    const speakBtn = makeIconBtn(L('朗读邮件', 'Read aloud'), '<path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', async () => {
+      if (!root.GoldyMailVoice?.toggle) { toast(L('语音模块未加载', 'Voice module unavailable')); return; }
+      const txt = readMailText();
+      if (!txt.trim()) { toast(L('没有可朗读的邮件内容', 'Nothing to read aloud')); return; }
+      try {
+        await root.GoldyMailVoice.toggle(txt, {
+          onChange: (playing, st) => {
+            speakBtn.classList.toggle('is-speaking', playing);
+            speakBtn.setAttribute('aria-pressed', String(playing));
+            if (st === 'loading') toast(L('正在准备微软语音…', 'Preparing voice…'));
+          }
+        });
+      } catch (err) {
+        speakBtn.classList.remove('is-speaking');
+        toast(L('朗读暂不可用：', 'Read aloud failed: ') + (err?.message || ''));
+      }
+    });
+    speakBtn.classList.add('gmd-speak-btn');
+
+    topBar.append(backBtn, langCapsule, speakBtn, folderToggleBtn, shareBtn, themeBtn, replyTopBtn, composeNewBtn, forwardTopBtn);
 
     // ============ 2. FOLDER BAR ============
-    const folderBar = el('section', undefined, 'gmd-folder-bar');
+    const folderBar = el('section', undefined, 'gmd-folder-bar' + (folderBarOpen ? '' : ' is-collapsed'));
     folderBar.setAttribute('aria-label', L('文件夹栏', 'Folders'));
+    area.classList.toggle('has-folder-bar-open', folderBarOpen);
+
+    function attachDragReorder(card, container, storageKey) {
+      let pressTimer = null, dragging = false, startX = 0;
+      const clear = () => { clearTimeout(pressTimer); };
+      card.addEventListener('pointerdown', e => {
+        if (e.target?.dataset?.rm || e.target?.dataset?.rmFolder) return;
+        startX = e.clientX;
+        clear();
+        if (!editMode) {
+          pressTimer = setTimeout(() => {
+            setEditMode(true);
+            try { navigator.vibrate && navigator.vibrate(15); } catch {}
+          }, 420);
+        } else {
+          dragging = true;
+          card.classList.add('is-dragging');
+          try { card.setPointerCapture(e.pointerId); } catch {}
+        }
+      });
+      card.addEventListener('pointermove', e => {
+        if (!dragging) {
+          if (Math.abs(e.clientX - startX) > 10) clear();
+          return;
+        }
+        const siblings = [...container.querySelectorAll('.gmd-strip-card:not(.is-dragging)')];
+        for (const sib of siblings) {
+          const r = sib.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right) {
+            if (e.clientX < r.left + r.width / 2) container.insertBefore(card, sib);
+            else container.insertBefore(card, sib.nextSibling);
+            break;
+          }
+        }
+      });
+      const finish = () => {
+        clear();
+        if (dragging) {
+          dragging = false;
+          card.classList.remove('is-dragging');
+          const order = [...container.querySelectorAll('.gmd-strip-card')].map(c => c.dataset.sortId).filter(Boolean);
+          if (order.length && storageKey) saveJson(storageKey, order);
+        }
+      };
+      card.addEventListener('pointerup', finish);
+      card.addEventListener('pointercancel', finish);
+      card.addEventListener('contextmenu', e => { if (editMode) e.preventDefault(); });
+    }
 
     function renderFolders() {
       renderFolderBar(folderBar,{lang,messages,folders:ctx.getFolders(),getMeta,active:activeFolderId,hiddenFolders:ctx.hiddenFolders,
+        extraHidden:loadJson(FOLDER_HIDDEN_KEY,[]),
+        withEditBadges:true,
+        isEditing:()=>editMode,
+        attachCardEdit:attachDragReorder,
+        onRemoveFolder:()=>{renderFolders();toast(L('已隐藏该按钮','Hidden'));},
         select:id=>{activeFolderId=id;ctx.onFolderSelect?.(id);renderFolders();updateSwipeStatus()},
         manage:()=>{setEditMode(false);ctx.manageFolders(()=>{renderFolders();updateSwipeStatus()})},
         drop:id=>{moveMail(m,id);activeFolderId='f:'+id;ctx.onFolderSelect?.(activeFolderId);renderFolders();updateSwipeStatus()}
@@ -846,6 +977,19 @@
         ['translated', L('译文', 'Translation')],
         ['both', L('双语', 'Bilingual')]
       ];
+      if (typeof ctx.isCloudConsent === 'function' && typeof ctx.setCloudConsent === 'function') {
+        const on = ctx.isCloudConsent();
+        const cBtn = el('button', on ? L('云翻译: 开', 'Cloud: ON') : L('云翻译: 关', 'Cloud: OFF'), 'gmd-cloud-trans-pill' + (on ? ' is-on' : ''));
+        cBtn.type = 'button';
+        cBtn.onclick = () => {
+          const nextOn = !ctx.isCloudConsent();
+          ctx.setCloudConsent(nextOn);
+          toast(nextOn ? L('已开启云翻译', 'Cloud translation ON') : L('已关闭云翻译', 'Cloud translation OFF'));
+          renderTransChips();
+          if (nextOn && !transState.translated) void runTranslation(true);
+        };
+        transBar.append(cBtn);
+      }
       for (const [id, label] of defs) {
         const b = el('button', label, 'gmd-trans-chip' + (transState.mode === id ? ' is-active' : ''));
         b.type = 'button';
@@ -862,6 +1006,12 @@
         return;
       }
       if (!root.GoldyMailExtras || transState.loading) return;
+      if (switchToTranslated && typeof ctx.isCloudConsent === 'function' && !ctx.isCloudConsent()) {
+        if (typeof ctx.setCloudConsent === 'function') {
+          ctx.setCloudConsent(true);
+          toast(L('已开启云翻译', 'Cloud translation enabled'));
+        }
+      }
       transState.loading = true;
       try {
         const opts = translateOptions();
@@ -920,14 +1070,22 @@
 
     function renderUtils() {
       const hidden = new Set(loadJson(UTIL_HIDDEN_KEY, []));
+      const order = loadJson(UTIL_ORDER_KEY, []);
       const visible = loadUtils().filter(u => !hidden.has(u.id));
+      if (Array.isArray(order) && order.length) {
+        visible.sort((a, b) => {
+          const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+          if (ia === -1 && ib === -1) return 0; if (ia === -1) return 1; if (ib === -1) return -1; return ia - ib;
+        });
+      }
       utilMid.replaceChildren();
       for (const u of visible) {
         const label = zh ? u.zh : u.en;
         const card = el('button', undefined, 'gmd-strip-card');
         card.type = 'button';
+        card.dataset.sortId = u.id;
         card.innerHTML = `<span class="gmd-minus-badge" data-rm="${esc(u.id)}">−</span>${svg(ICON_PATHS[u.icon] || ICON_PATHS.box, 14, 14)}<span class="gmd-card-label">${esc(label)}</span>`;
-        attachLongPress(card);
+        attachDragReorder(card, utilMid, UTIL_ORDER_KEY);
         card.addEventListener('click', e => {
           if (e.target.dataset && e.target.dataset.rm) {
             e.stopPropagation();
@@ -951,6 +1109,7 @@
       if (id === 'attach') openAttachSheet();
       else if (id === 'note') openNoteSheet();
       else if (id === 'save') openSaveSheet();
+      else if (id === 'speak') speakBtn.click();
       else if (id === 'translate') void runTranslation(true);
       else if (id === 'format') openFormatSheet();
       else if (id === 'remind') remindBtn.click();

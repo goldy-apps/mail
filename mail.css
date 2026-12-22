@@ -908,3 +908,675 @@ html body > #nav[data-goldy-main-nav]:not([hidden]) {display:grid!important;grid
 /* Shared chrome appends its own footer to #app; list view uses the same release text at the scroll tail. */
 body:not(.mail-reading):has(#mailWorkspace:not([hidden])) #app > .goldy-release-version,
 body.mail-reading #app > .goldy-release-version {display:none!important}
+
+
+/* === v20261223-0610: Red unread dot, full-screen compose workspace, Gemini-style AI chat UI === */
+
+/* Unread red dot & bold subject */
+.mail-row .mail-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  border-radius: 50%;
+  background: #e53935;
+  margin-right: 6px;
+  vertical-align: middle;
+  box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.16);
+}
+.mail-row.is-unread .mail-row-subject {
+  font-weight: 700 !important;
+  color: #1f1910 !important;
+}
+
+/* Fix #homeTranslate contrast regardless of user theme */
+#homeTranslate {
+  color: #2c2314 !important;
+  font-weight: 600 !important;
+}
+
+/* Full-screen Compose Workspace (NOT a popup; fixed top 2 rows + bottom 2 rows matching reader) */
+body.compose-active #nav {
+  display: grid !important;
+  z-index: 960 !important;
+}
+#app #composeWorkspace:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 920;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper, #fcf7eb);
+  padding-bottom: var(--goldy-nav-space, 56px);
+  overflow: hidden;
+}
+#composeWorkspace .gmc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 6px;
+  border-bottom: 1px solid #e7dcc3;
+  background: var(--paper, #fcf7eb);
+  flex-shrink: 0;
+}
+#composeWorkspace .gmc-title {
+  font-size: 16px;
+  color: #2c2314;
+}
+#composeWorkspace .gmc-icon-btn {
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #2c2314;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#composeWorkspace .gmc-send-btn {
+  border: 0;
+  background: #89672e;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#composeWorkspace .gmc-subbar,
+#composeWorkspace .gmc-botbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 10px;
+  border-bottom: 1px solid #ede2cb;
+  background: #faf3e4;
+  flex-shrink: 0;
+}
+#composeWorkspace .gmc-botbar {
+  border-bottom: 0;
+  border-top: 1px solid #e7dcc3;
+  padding: 5px 10px;
+}
+#composeWorkspace .gmc-chip {
+  flex: 0 0 auto;
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #2c2314;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#composeWorkspace .gmc-chip.is-danger {
+  color: #b42318;
+  border-color: #f0c2be;
+}
+#composeWorkspace .gmc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px 12px;
+  background: #fffdf9;
+}
+#composeWorkspace .gmc-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f0e8d6;
+}
+#composeWorkspace .gmc-label {
+  min-width: 52px;
+  font-size: 13px;
+  color: #776649;
+}
+#composeWorkspace .gmc-from-val {
+  font-size: 13px;
+  color: #4f4330;
+}
+#composeWorkspace .gmc-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  color: #1f1910;
+  outline: none;
+  padding: 2px 0;
+}
+#composeWorkspace .gmc-body {
+  flex: 1;
+  min-height: 240px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #1f1910;
+  padding: 12px 0;
+  resize: none;
+  outline: none;
+}
+#composeWorkspace .gmc-att-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0;
+}
+#composeWorkspace .gmc-att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f5ecda;
+  border: 1px solid #dfcca4;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  color: #3d311c;
+}
+#composeWorkspace .gmc-att-rm {
+  border: 0;
+  background: none;
+  color: #a12f27;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+/* Gemini-style AI Chat Interface */
+#app #aiWorkspace:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 110px - var(--goldy-nav-space, 56px));
+  min-height: 360px;
+  padding-bottom: 6px;
+}
+#app #aiWorkspace .mail-ai-chat-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#app #aiWorkspace .mail-ai-chat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+  flex-shrink: 0;
+}
+#app #aiWorkspace .mail-ai-chat-title {
+  display: flex;
+  flex-direction: column;
+}
+#app #aiWorkspace .mail-ai-chat-title strong {
+  font-size: 16px;
+  color: #3f2f15;
+}
+#app #aiWorkspace .mail-ai-chat-title small {
+  font-size: 11px;
+  color: #826f4c;
+}
+#app #aiWorkspace .mail-ai-chat-topbtns {
+  display: flex;
+  gap: 6px;
+}
+#app #aiWorkspace .mail-ai-mini-pill {
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #3f2f15;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#app #aiWorkspace .mail-ai-mini-pill.is-active {
+  background: #89672e;
+  border-color: #89672e;
+  color: #fff;
+}
+#app #aiWorkspace .mail-ai-key-drawer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#app #aiWorkspace .mail-ai-chat-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px 10px;
+}
+#app #aiWorkspace .mail-ai-chat-welcome {
+  margin: auto 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #6b5839;
+  padding: 20px 12px;
+}
+#app #aiWorkspace .mail-ai-chat-welcome strong {
+  font-size: 18px;
+  color: #3f2f15;
+}
+#app #aiWorkspace .mail-ai-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 86%;
+}
+#app #aiWorkspace .mail-ai-msg.is-user {
+  align-self: flex-end;
+}
+#app #aiWorkspace .mail-ai-msg.is-ai {
+  align-self: flex-start;
+}
+#app #aiWorkspace .mail-ai-bubble {
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#app #aiWorkspace .mail-ai-msg.is-user .mail-ai-bubble {
+  background: #89672e;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+#app #aiWorkspace .mail-ai-msg.is-ai .mail-ai-bubble {
+  background: #fffdf8;
+  color: #241d11;
+  border: 1px solid #e5d7bb;
+  border-bottom-left-radius: 4px;
+}
+#app #aiWorkspace .mail-ai-bubble-tools {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+#app #aiWorkspace .mail-ai-bubble-btn {
+  border: 1px solid #e2d4b7;
+  background: #faf4e6;
+  color: #5b4827;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+#app #aiWorkspace .mail-ai-chat-dock {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #eadfc7;
+  background: var(--paper, #fcf7eb);
+}
+#app #aiWorkspace .mail-ai-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+#app #aiWorkspace .mail-ai-chip {
+  flex: 0 0 auto;
+}
+#app #aiWorkspace .mail-ai-chip.is-add {
+  background: #fffdf8;
+  border-style: dashed;
+}
+#app #aiWorkspace .mail-ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+#app #aiWorkspace .mail-ai-chat-input {
+  flex: 1;
+  min-height: 38px;
+  max-height: 110px;
+  border: 1px solid #d7c7a4;
+  border-radius: 18px;
+  padding: 8px 13px;
+  font-size: 14px;
+  background: #fffdf8;
+  color: #1f1910;
+  resize: none;
+  outline: none;
+}
+#app #aiWorkspace .mail-ai-send-btn {
+  border: 0;
+  background: #89672e;
+  color: #ffffff;
+  border-radius: 18px;
+  height: 38px;
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#app #aiWorkspace .mail-ai-send-btn:disabled {
+  opacity: 0.55;
+}
+
+/* Keep #version clear of fixed #nav */
+#app #mailListScroll #version {
+  padding-bottom: 12px;
+}
+
+
+/* === v20261223-0628: Hide fixed version overlay, full-screen File Manager (Attachments tab) === */
+
+/* Version label MUST ONLY appear at the bottom of scrollable #mailListScroll, never fixed above #nav */
+body > #version,
+body > .goldy-version,
+body > .goldy-footer-version,
+[data-goldy-version-bar],
+.goldy-chrome-version,
+#app > #version {
+  display: none !important;
+  visibility: hidden !important;
+}
+#app #mailListScroll #version {
+  display: block !important;
+  position: static !important;
+  visibility: visible !important;
+  text-align: center;
+  font-size: 10px;
+  opacity: 0.65;
+  margin: 16px 0 12px !important;
+}
+
+/* File Manager / Attachments tab: fixed top 2 rows + scrollable multi-density center + bottom scrollable action bar */
+#app #attachmentWorkspace.gfm-shell:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 910;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper, #fcf7eb);
+  padding-bottom: var(--goldy-nav-space, 56px);
+  overflow: hidden;
+}
+#attachmentWorkspace .gfm-top1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 6px;
+  border-bottom: 1px solid #e7dcc3;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .gfm-title {
+  font-size: 15px;
+  color: #2c2314;
+  white-space: nowrap;
+}
+#attachmentWorkspace .gfm-tabs {
+  display: flex;
+  gap: 4px;
+}
+#attachmentWorkspace .gfm-tab {
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #3f2f15;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#attachmentWorkspace .gfm-tab.is-active {
+  background: #89672e;
+  border-color: #89672e;
+  color: #ffffff;
+  font-weight: 700;
+}
+#attachmentWorkspace .gfm-upload-btn {
+  border: 0;
+  background: #89672e;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#attachmentWorkspace .gfm-top2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 10px;
+  border-bottom: 1px solid #ede2cb;
+  background: #faf3e4;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .gfm-pill-group {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .gfm-pill {
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #3f2f15;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#attachmentWorkspace .gfm-pill.is-active {
+  background: #3f2f15;
+  border-color: #3f2f15;
+  color: #ffffff;
+}
+#attachmentWorkspace .gfm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  background: #fffdf9;
+}
+#attachmentWorkspace .gfm-scroll.view-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#attachmentWorkspace .gfm-scroll.view-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#attachmentWorkspace .gfm-scroll.view-large2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#attachmentWorkspace .gfm-scroll.view-single {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#attachmentWorkspace .gfm-card {
+  border: 1px solid #e7dcc3;
+  background: #fffaf0;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#attachmentWorkspace .view-grid .gfm-card,
+#attachmentWorkspace .view-large2 .gfm-card,
+#attachmentWorkspace .view-single .gfm-card {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+#attachmentWorkspace .view-large2 .gfm-card {
+  min-height: 220px;
+  justify-content: space-between;
+}
+#attachmentWorkspace .view-single .gfm-card {
+  min-height: calc(100dvh - 240px);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+#attachmentWorkspace .gfm-card-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .view-large2 .gfm-card-icon {
+  font-size: 40px;
+}
+#attachmentWorkspace .view-single .gfm-card-icon {
+  font-size: 64px;
+}
+#attachmentWorkspace .gfm-card-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#attachmentWorkspace .gfm-card-name {
+  font-size: 13px;
+  color: #241d11;
+  word-break: break-word;
+}
+#attachmentWorkspace .view-single .gfm-card-name {
+  font-size: 18px;
+}
+#attachmentWorkspace .gfm-card-sub {
+  font-size: 11px;
+  color: #776649;
+  word-break: break-word;
+}
+#attachmentWorkspace .gfm-card-acts {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .gfm-act-btn {
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #3f2f15;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+#attachmentWorkspace .gfm-act-btn.is-danger {
+  color: #b42318;
+  border-color: #f0c2be;
+}
+#attachmentWorkspace .gfm-empty {
+  text-align: center;
+  color: #776649;
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+#attachmentWorkspace .gfm-botbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 10px;
+  border-top: 1px solid #e7dcc3;
+  background: #faf3e4;
+  flex-shrink: 0;
+}
+#attachmentWorkspace .gfm-bot-chip {
+  flex: 0 0 auto;
+  border: 1px solid #d7c7a4;
+  background: #fffdf8;
+  color: #2c2314;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#attachmentWorkspace .gfm-bot-chip.is-on {
+  background: #89672e;
+  border-color: #89672e;
+  color: #fff;
+}
+#attachmentWorkspace .gfm-bot-chip.is-danger {
+  color: #b42318;
+  border-color: #f0c2be;
+}
+
+
+/* === v20261223-0635: Consent notices & subtle UI polish === */
+.mail-cloud-consent-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e5d7bb;
+  border-radius: 12px;
+  background: #fffaf0;
+}
+.mail-inline-consent-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: #6b5839;
+}
+#app #aiWorkspace .mail-ai-consent-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e5d7bb;
+  border-radius: 10px;
+  background: #faf3e4;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #4f4026;
+  cursor: pointer;
+}
+#app #aiWorkspace .mail-ai-consent-box input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: #89672e;
+  flex-shrink: 0;
+}
+/* Clean scrollbar suppression on horizontal chip/action rails */
+#composeWorkspace .gmc-subbar::-webkit-scrollbar,
+#composeWorkspace .gmc-botbar::-webkit-scrollbar,
+#attachmentWorkspace .gfm-top2::-webkit-scrollbar,
+#attachmentWorkspace .gfm-botbar::-webkit-scrollbar,
+#app #aiWorkspace .mail-ai-chips::-webkit-scrollbar {
+  display: none;
+}
+/* Consistent crisp tap feel */
+#composeWorkspace button:active,
+#attachmentWorkspace button:active,
+#app #aiWorkspace button:active {
+  transform: scale(0.97);
+}
+#composeWorkspace input:focus-visible,
+#composeWorkspace textarea:focus-visible,
+#app #aiWorkspace .mail-ai-chat-input:focus-visible {
+  outline: 2px solid rgba(137, 103, 46, 0.35);
+  outline-offset: 1px;
+}

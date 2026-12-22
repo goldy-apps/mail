@@ -1,16 +1,25 @@
-/* GoldyAi Mail — BYOK Google Gemini Assistant (v20261222-2150)
+/* GoldyAi Mail — BYOK Google Gemini Chat Assistant (v20261223-0610)
  * Users paste their own Google AI Studio Gemini API Key.
- * Keys are stored ONLY on this device (scoped by Goldy Account UID).
- * Translation calls MUST respect explicit cloud-translation consent and abort immediately when revoked. */
+ * Keys & chat history are stored ONLY on this device (scoped by Goldy Account UID).
+ * Translation calls strictly respect cloud-translation consent. */
 (function (root) {
  'use strict';
  const KEY_PREFIX = 'goldy.mail.ai.cfg.';
+ const CHAT_PREFIX = 'goldy.mail.ai.chat.';
  const DEFAULT_MODEL = 'gemini-2.5-flash';
+ let activeEpoch = 0;
+ let activeUid = '';
+ const activeControllers = new Set();
+ function abortAll() {
+  activeEpoch++;
+  for (const c of activeControllers) { try { c.abort(); } catch {} }
+  activeControllers.clear();
+ }
  const DEFAULT_PROMPTS = [
-  { id: 'digest', zh: '邮箱归纳', en: 'Inbox Digest', prompt: '请用简洁的中文分条归纳下面这些邮件的核心事项、需要回复的邮件和紧急提醒：' },
-  { id: 'summary', zh: '重点总结', en: 'Key Takeaways', prompt: '请总结这些邮件中最重要的 3-5 个重点信息、日期和金额：' },
-  { id: 'reply', zh: '帮写回复', en: 'Draft Reply', prompt: '请帮我拟写一封礼貌、清晰、可直接发送的回复邮件草稿：' },
-  { id: 'organize', zh: '分类建议', en: 'Organize Tips', prompt: '请根据发件人和主题，为这些邮件给出 3-6 个简洁的文件夹分类建议：' }
+  { id: 'digest', zh: '邮箱归纳', en: 'Inbox Digest', prompt: '请用简洁的中文分条归纳我近期邮件的核心事项、需要回复的邮件和紧急提醒。' },
+  { id: 'summary', zh: '重点总结', en: 'Key Takeaways', prompt: '请总结我近期邮件中最重要的 3-5 个重点信息、日期和金额。' },
+  { id: 'reply', zh: '帮写回复', en: 'Draft Reply', prompt: '请帮我拟写一封礼貌、清晰、可直接发送的回复邮件草稿。' },
+  { id: 'organize', zh: '分类建议', en: 'Organize Tips', prompt: '请根据发件人和主题，为这些邮件给出 3-6 个简洁的文件夹分类建议。' }
  ];
 
  const el = (tag, txt, cls) => {
@@ -26,15 +35,16 @@
   return b;
  };
 
- function scopeKey(uid) {
-  return KEY_PREFIX + (uid || 'local');
- }
+ function scopeKey(uid) { return KEY_PREFIX + (uid || 'local'); }
+ function chatKey(uid) { return CHAT_PREFIX + (uid || 'local'); }
+
  function loadCfg(uid) {
   try {
    const raw = JSON.parse(localStorage.getItem(scopeKey(uid)) || '{}');
    return {
     apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '',
     model: typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : DEFAULT_MODEL,
+    consentAccepted: Boolean(raw.consentAccepted),
     customPrompts: Array.isArray(raw.customPrompts) && raw.customPrompts.length ? raw.customPrompts : DEFAULT_PROMPTS
    };
   } catch {
@@ -45,7 +55,17 @@
   try { localStorage.setItem(scopeKey(uid), JSON.stringify(cfg)); return true; } catch { return false; }
  }
 
- async function callGemini({ uid, prompt, modelOverride, signal, checkConsent }) {
+ function loadChat(uid) {
+  try {
+   const raw = JSON.parse(localStorage.getItem(chatKey(uid)) || '[]');
+   return Array.isArray(raw) ? raw.slice(-40) : [];
+  } catch { return []; }
+ }
+ function saveChat(uid, list) {
+  try { localStorage.setItem(chatKey(uid), JSON.stringify(list.slice(-40))); } catch {}
+ }
+
+ async function callGemini({ uid, prompt, contents, modelOverride, signal, checkConsent }) {
   const cfg = loadCfg(uid);
   if (!cfg.apiKey) throw Error('missing_key');
   if (typeof checkConsent === 'function' && !checkConsent()) {
@@ -53,7 +73,9 @@
   }
   const model = (modelOverride || cfg.model || DEFAULT_MODEL).replace(/^models\//, '');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+  const myEpoch = activeEpoch;
   const ctrl = new AbortController();
+  activeControllers.add(ctrl);
   const onAbort = () => ctrl.abort();
   if (signal) {
    if (signal.aborted) { ctrl.abort(); throw Error('aborted'); }
@@ -61,12 +83,15 @@
   }
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
+   const payloadContents = Array.isArray(contents) && contents.length
+    ? contents
+    : [{ role: 'user', parts: [{ text: String(prompt || '').slice(0, 24000) }] }];
    const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-     contents: [{ parts: [{ text: String(prompt || '').slice(0, 24000) }] }],
-     generationConfig: { temperature: 0.3 }
+     contents: payloadContents,
+     generationConfig: { temperature: 0.35 }
     }),
     signal: ctrl.signal
    });
@@ -75,6 +100,7 @@
     const msg = data?.error?.message || ('HTTP ' + res.status);
     throw Object.assign(Error(msg), { status: res.status });
    }
+   if (myEpoch !== activeEpoch) throw Object.assign(Error('aborted_stale'), { code: 'aborted_stale', name: 'AbortError' });
    if (typeof checkConsent === 'function' && !checkConsent()) {
     throw Object.assign(Error('consent_withdrawn'), { code: 'consent_withdrawn' });
    }
@@ -83,6 +109,7 @@
    return text;
   } finally {
    clearTimeout(timer);
+   activeControllers.delete(ctrl);
    if (signal) signal.removeEventListener('abort', onAbort);
   }
  }
@@ -114,22 +141,44 @@
  function render(container, ctx) {
   if (!container) return;
   const { uid, lang = 'zh', messages = [], onCompose } = ctx || {};
+  const nextUid = String(uid || 'local');
+  if (activeUid && activeUid !== nextUid) abortAll();
+  activeUid = nextUid;
   const zh = lang !== 'en';
   const cfg = loadCfg(uid);
+  const history = loadChat(uid);
+  let showKeyPanel = !cfg.apiKey;
+  let sending = false;
+
   container.replaceChildren();
+  const shell = el('div', undefined, 'mail-ai-chat-shell');
 
-  const wrap = el('div', undefined, 'mail-ai-wrap');
-  const head = el('div', undefined, 'mail-ai-head');
-  head.append(
-   el('h2', zh ? 'GoldyAi 助手（自带 Key）' : 'GoldyAi Assistant (BYOK)'),
-   el('small', zh
-    ? '使用你自己的 Google AI Studio 免费 API Key，每日免费额度归你本人所有；邮件翻译仍严格遵守「允许云端翻译」开关，撤回后立即停止远端调用。'
-    : 'Uses your own Google AI Studio Gemini API Key directly in your browser. Mail translation strictly follows your cloud translation consent toggle.')
+  // --- Top bar: title + New Chat + Key Settings toggle ---
+  const topBar = el('div', undefined, 'mail-ai-chat-topbar');
+  const titleWrap = el('div', undefined, 'mail-ai-chat-title');
+  titleWrap.append(
+   el('strong', zh ? 'GoldyAi 助手' : 'GoldyAi Assistant'),
+   el('small', cfg.apiKey ? (cfg.model || DEFAULT_MODEL) : (zh ? '未配置 Key' : 'No key set'))
   );
-  wrap.append(head);
+  const topBtns = el('div', undefined, 'mail-ai-chat-topbtns');
+  const newChatBtn = btn(zh ? '新对话' : 'New', () => {
+   history.length = 0;
+   saveChat(uid, history);
+   drawMessages();
+  }, 'mail-ai-mini-pill');
+  const keyToggleBtn = btn(zh ? '设置 Key' : 'API Key', () => {
+   showKeyPanel = !showKeyPanel;
+   keyCard.hidden = !showKeyPanel;
+   keyToggleBtn.classList.toggle('is-active', showKeyPanel);
+  }, 'mail-ai-mini-pill' + (showKeyPanel ? ' is-active' : ''));
+  topBtns.append(newChatBtn, keyToggleBtn);
+  topBar.append(titleWrap, topBtns);
 
-  const keyCard = el('div', undefined, 'mail-ai-card');
-  keyCard.append(el('strong', zh ? 'Google Gemini API Key 设置（仅存本机）' : 'Gemini API Key (Stored Locally)'));
+  // --- Collapsible Key Settings Card (keeps easy Google AI Studio link) ---
+  const keyCard = el('div', undefined, 'mail-ai-card mail-ai-key-drawer');
+  keyCard.hidden = !showKeyPanel;
+  keyCard.append(el('strong', zh ? 'Google Gemini API Key 设置（仅存本机）' : 'Gemini API Key (Local Only)'));
+
   const row = el('div', undefined, 'mail-ai-key-row');
   const keyInput = el('input');
   keyInput.type = 'password';
@@ -145,18 +194,40 @@
   modelInput.placeholder = DEFAULT_MODEL;
   modelInput.className = 'mail-ai-model-input';
 
-  const keyStatus = el('small', cfg.apiKey ? (zh ? '已保存本地 Key（开启「允许云端翻译」后可用于邮件翻译）' : 'Local key saved (requires cloud translation consent for mail translation)') : (zh ? '尚未配置 Key，可前往 aistudio.google.com 免费获取' : 'No key yet — get a free one at aistudio.google.com'), 'mail-ai-status');
-  const saveBtn = btn(zh ? '保存设置' : 'Save', () => {
-   cfg.apiKey = keyInput.value.trim();
+  const consentWrap = el('div', zh
+   ? '授权与费用说明（保存即授权）：保存 Key 后，你主动提交的邮件摘要/问题将直接从本机浏览器发送至 Google Gemini API 处理；Google AI Studio 提供免费额度，超出配额或绑定付费项目可能由 Google 收取 API 费用。Key 仅存本机（按账号隔离），清除后立即停止调用。'
+   : 'Authorization & billing (saving authorizes): Prompts/mail snippets you submit are sent directly from this browser to Google Gemini API. Google AI Studio offers a free tier; exceeding quotas or using a billed project may incur charges from Google. Your key stays local per account.', 'mail-ai-consent-box');
+
+  const keyStatus = el('small', cfg.apiKey
+   ? (zh ? '已保存本地 Key，已开启对话窗口。' : 'Key saved locally. Ready to chat.')
+   : (zh ? '粘贴免费 API Key 保存即可授权并进入对话窗口。' : 'Paste your free API Key and save to start chatting.'), 'mail-ai-status');
+
+  const saveBtn = btn(zh ? '保存并开始对话' : 'Save & Chat', () => {
+   const nextKey = keyInput.value.trim();
+   if (!nextKey || nextKey !== cfg.apiKey) abortAll();
+   cfg.consentAccepted = Boolean(nextKey);
+   cfg.apiKey = nextKey;
    cfg.model = modelInput.value.trim() || DEFAULT_MODEL;
    saveCfg(uid, cfg);
-   keyStatus.textContent = cfg.apiKey ? (zh ? '已保存（仅限当前账号本机）' : 'Saved locally for this account') : (zh ? '已清除 Key' : 'Key cleared');
+   titleWrap.querySelector('small').textContent = cfg.apiKey ? cfg.model : (zh ? '未配置 Key' : 'No key set');
+   if (cfg.apiKey) {
+    keyStatus.textContent = zh ? '已保存（仅存本机）' : 'Saved locally';
+    showKeyPanel = false;
+    keyCard.hidden = true;
+    keyToggleBtn.classList.remove('is-active');
+    inputBox.focus();
+   } else {
+    keyStatus.textContent = zh ? '已清除 Key' : 'Key cleared';
+   }
   }, 'primary');
-  const clearBtn = btn(zh ? '清除 Key' : 'Clear Key', () => {
+  const clearBtn = btn(zh ? '清除 Key' : 'Clear', () => {
+   abortAll();
    keyInput.value = '';
    cfg.apiKey = '';
+   cfg.consentAccepted = false;
    saveCfg(uid, cfg);
-   keyStatus.textContent = zh ? '已清除本地 Key' : 'Local key cleared';
+   titleWrap.querySelector('small').textContent = zh ? '未配置 Key' : 'No key set';
+   keyStatus.textContent = zh ? '已清除本地 Key' : 'Key cleared';
   });
   const actRow = el('div', undefined, 'mail-ai-actions');
   actRow.append(saveBtn, clearBtn);
@@ -166,80 +237,152 @@
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 
-  keyCard.append(row, el('label', zh ? '模型名称（默认 gemini-2.5-flash）' : 'Model name'), modelInput, actRow, keyStatus, link);
-  wrap.append(keyCard);
+  keyCard.append(row, el('label', zh ? '模型名称（默认 gemini-2.5-flash）' : 'Model name'), modelInput, consentWrap, actRow, keyStatus, link);
 
-  const workCard = el('div', undefined, 'mail-ai-card');
-  workCard.append(el('strong', zh ? '邮件 AI 快捷指令（可自定义）' : 'AI Mail Shortcuts'));
-  const promptArea = el('textarea');
-  promptArea.rows = 3;
-  promptArea.placeholder = zh ? '输入你的问题，或点击下方快捷指令自动带上近期邮件…' : 'Ask anything or tap a shortcut below…';
-  promptArea.value = cfg.customPrompts[0]?.prompt || '';
-
-  const chipRow = el('div', undefined, 'mail-ai-chips');
-  const outBox = el('pre', '', 'mail-ai-output');
-  outBox.hidden = true;
-  const copyRow = el('div', undefined, 'mail-ai-actions');
-  copyRow.hidden = true;
-  const copyBtn = btn(zh ? '复制结果' : 'Copy', async () => {
-   try { await navigator.clipboard.writeText(outBox.textContent); copyBtn.textContent = zh ? '已复制' : 'Copied'; setTimeout(() => { copyBtn.textContent = zh ? '复制结果' : 'Copy'; }, 1500); } catch {}
-  });
-  const draftBtn = btn(zh ? '填入写邮件' : 'Open in Compose', () => {
-   if (typeof onCompose === 'function') onCompose({ body: outBox.textContent });
-  });
-  copyRow.append(copyBtn, draftBtn);
+  // --- Chat Messages Area ---
+  const feed = el('div', undefined, 'mail-ai-chat-feed');
 
   function mailDigestContext() {
    const sample = messages.slice(0, 20).map((m, i) => `${i + 1}. 主题：${m.subject || '(无主题)'} | 发件人：${m.from || ''} | 摘要：${(m.snippet || '').slice(0, 120)}`);
    return sample.length ? sample.join('\n') : (zh ? '（当前列表暂无缓存邮件）' : '(No cached messages yet)');
   }
 
-  async function runPrompt(instruction) {
-   const text = String(instruction || promptArea.value || '').trim();
-   if (!text) return;
+  function appendBubble(msg, idx) {
+   const isUser = msg.role === 'user';
+   const wrap = el('div', undefined, 'mail-ai-msg ' + (isUser ? 'is-user' : 'is-ai'));
+   const bubble = el('div', msg.text || '', 'mail-ai-bubble');
+   wrap.append(bubble);
+   if (!isUser && msg.text && !msg.pending) {
+    const tools = el('div', undefined, 'mail-ai-bubble-tools');
+    const cBtn = btn(zh ? '复制' : 'Copy', async () => {
+     try {
+      await navigator.clipboard.writeText(msg.text);
+      cBtn.textContent = zh ? '已复制' : 'Copied';
+      setTimeout(() => { cBtn.textContent = zh ? '复制' : 'Copy'; }, 1400);
+     } catch {}
+    }, 'mail-ai-bubble-btn');
+    const dBtn = btn(zh ? '填入写邮件' : 'To Compose', () => {
+     if (typeof onCompose === 'function') onCompose({ body: msg.text });
+    }, 'mail-ai-bubble-btn');
+    tools.append(cBtn, dBtn);
+    wrap.append(tools);
+   }
+   feed.append(wrap);
+   return wrap;
+  }
+
+  function drawMessages() {
+   feed.replaceChildren();
+   if (!history.length) {
+    const empty = el('div', undefined, 'mail-ai-chat-welcome');
+    empty.append(
+     el('strong', zh ? '你好，我是 GoldyAi 助手' : 'Hi, I am GoldyAi Assistant'),
+     el('small', zh ? '直接输入问题，或点下方快捷指令一键处理你的邮件。' : 'Ask anything below, or tap a shortcut chip for your inbox.')
+    );
+    feed.append(empty);
+   } else {
+    history.forEach((m, i) => appendBubble(m, i));
+   }
+   requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
+  }
+
+  // --- Bottom Dock: Shortcut Chips + Chat Input ---
+  const dock = el('div', undefined, 'mail-ai-chat-dock');
+  const chipRow = el('div', undefined, 'mail-ai-chips');
+
+  const inputRow = el('div', undefined, 'mail-ai-input-row');
+  const inputBox = el('textarea');
+  inputBox.rows = 1;
+  inputBox.className = 'mail-ai-chat-input';
+  inputBox.placeholder = zh ? '给 GoldyAi 发消息…' : 'Message GoldyAi…';
+  inputBox.addEventListener('input', () => {
+   inputBox.style.height = 'auto';
+   inputBox.style.height = Math.min(110, Math.max(38, inputBox.scrollHeight)) + 'px';
+  });
+  inputBox.addEventListener('keydown', e => {
+   if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    void sendChat(inputBox.value);
+   }
+  });
+  const sendBtn = btn(zh ? '发送' : 'Send', () => void sendChat(inputBox.value), 'mail-ai-send-btn');
+  inputRow.append(inputBox, sendBtn);
+
+  async function sendChat(rawText, includeInboxContext = false) {
+   const text = String(rawText || '').trim();
+   if (!text || sending) return;
    if (!loadCfg(uid).apiKey) {
-    outBox.hidden = false;
-    outBox.textContent = zh ? '请先在上方填写并保存你的 Google Gemini API Key。' : 'Please save your Google Gemini API Key above first.';
+    showKeyPanel = true;
+    keyCard.hidden = false;
+    keyToggleBtn.classList.add('is-active');
+    keyStatus.textContent = zh ? '请先粘贴并保存你的 Google Gemini API Key。' : 'Please save your Gemini API Key first.';
     return;
    }
-   outBox.hidden = false;
-   copyRow.hidden = true;
-   outBox.textContent = zh ? '正在调用你本机的 Gemini Key 生成中…' : 'Generating with your Gemini key…';
+   sending = true;
+   sendBtn.disabled = true;
+   inputBox.value = '';
+   inputBox.style.height = '38px';
+
+   history.push({ role: 'user', text });
+   saveChat(uid, history);
+   drawMessages();
+
+   const pendingWrap = appendBubble({ role: 'model', text: zh ? '正在思考…' : 'Thinking…', pending: true });
+   feed.scrollTop = feed.scrollHeight;
+
+   // Build conversation contents for Gemini (attach recent inbox context when triggered via shortcut or first turn)
+   const recent = history.slice(-12);
+   const contents = recent.map((m, i) => {
+    let t = m.text;
+    if (i === recent.length - 1 && m.role === 'user' && (includeInboxContext || /邮件|inbox|mail|总结|归纳|回复|分类/i.test(t))) {
+     t = `${t}\n\n---\n当前邮箱近期邮件：\n${mailDigestContext()}`;
+    }
+    return { role: m.role === 'user' ? 'user' : 'model', parts: [{ text: t.slice(0, 12000) }] };
+   });
+
+   const reqEpoch = activeEpoch;
+   const reqUid = nextUid;
    try {
-    const res = await callGemini({ uid, prompt: `${text}\n\n---\n当前邮箱近期邮件：\n${mailDigestContext()}` });
-    outBox.textContent = res;
-    copyRow.hidden = false;
+    const reply = await callGemini({ uid, contents });
+    if (reqEpoch !== activeEpoch || reqUid !== activeUid) return;
+    history.push({ role: 'model', text: reply });
+    saveChat(uid, history);
    } catch (err) {
-    outBox.textContent = (zh ? '调用失败：' : 'Failed: ') + (err?.message || 'error');
+    if (reqEpoch !== activeEpoch || reqUid !== activeUid || err?.code === 'aborted_stale' || err?.name === 'AbortError') return;
+    history.push({ role: 'model', text: (zh ? '调用失败：' : 'Failed: ') + (err?.message || 'error') });
+   } finally {
+    pendingWrap.remove();
+    sending = false;
+    sendBtn.disabled = false;
+    drawMessages();
    }
   }
 
   for (const p of cfg.customPrompts) {
-   chipRow.append(btn(zh ? p.zh : p.en, () => {
-    promptArea.value = p.prompt;
-    void runPrompt(p.prompt);
-   }, 'mail-ai-chip'));
+   chipRow.append(btn(zh ? p.zh : p.en, () => void sendChat(p.prompt, true), 'mail-ai-chip'));
   }
-
-  const runBtn = btn(zh ? '执行 AI 指令' : 'Run AI', () => void runPrompt(promptArea.value), 'primary');
-  const savePromptBtn = btn(zh ? '保存为常用指令' : 'Save Shortcut', () => {
-   const txt = promptArea.value.trim();
-   if (!txt) return;
-   const title = window.prompt(zh ? '给这条自定义指令起个名字（如：周报归纳）' : 'Name this shortcut', zh ? '自定义' : 'Custom');
-   if (!title) return;
-   cfg.customPrompts = [...cfg.customPrompts.slice(0, 11), { id: 'c_' + Date.now(), zh: title.trim().slice(0, 10), en: title.trim().slice(0, 12), prompt: txt }];
+  chipRow.append(btn(zh ? '＋ 自定义' : '＋ Custom', () => {
+   const txt = window.prompt(zh ? '输入快捷指令内容：' : 'Enter shortcut prompt:');
+   if (!txt || !txt.trim()) return;
+   const title = window.prompt(zh ? '给这条指令起个名字：' : 'Shortcut name:', zh ? '常用' : 'Custom');
+   if (!title || !title.trim()) return;
+   cfg.customPrompts = [...cfg.customPrompts.slice(0, 11), {
+    id: 'c_' + Date.now(),
+    zh: title.trim().slice(0, 10),
+    en: title.trim().slice(0, 12),
+    prompt: txt.trim()
+   }];
    saveCfg(uid, cfg);
    render(container, ctx);
-  });
-  const btnRow = el('div', undefined, 'mail-ai-actions');
-  btnRow.append(runBtn, savePromptBtn);
+  }, 'mail-ai-chip is-add'));
 
-  workCard.append(chipRow, promptArea, btnRow, outBox, copyRow);
-  wrap.append(workCard);
-  container.append(wrap);
+  dock.append(chipRow, inputRow);
+  shell.append(topBar, keyCard, feed, dock);
+  container.append(shell);
+  drawMessages();
  }
 
- const api = { hasKey, loadCfg, saveCfg, callGemini, translateTexts, render };
+ const api = { hasKey, loadCfg, saveCfg, callGemini, translateTexts, abortAll, render };
  root.GoldyMailAI = api;
  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

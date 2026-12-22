@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>GoldyAi Mail</title><meta property="og:title" content="GoldyAi Mail"><meta name="apple-mobile-web-app-title" content="GoldyAi Mail"><meta name="application-name" content="GoldyAi Mail">
-<link rel="stylesheet" href="mail.css?v=20261222-2314"><link rel="stylesheet" href="mail-detail-ui.css?v=20261222-2314"><link rel="manifest" href="manifest-en.webmanifest?v=20261222-2314"><link rel="icon" href="goldy-mail-brand-20261220-0036-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-0036-180.png" sizes="180x180">
-<script defer src="mail-reading.js?v=20261222-2314"></script><script defer src="mail-ai.js?v=20261222-2314"></script><script defer src="mail-drive-cache.js?v=20261222-2314"></script><script defer src="mail-extras.js?v=20261222-2314"></script><script defer src="mail-detail-ui.js?v=20261222-2314"></script><script defer src="mail-cache.js?v=20261222-2314"></script><script defer src="mail.js?v=20261222-2314"></script><script defer src="shared-adapter.js?v=20261222-2314"></script>
+<link rel="stylesheet" href="mail.css?v=20261223-0712"><link rel="stylesheet" href="mail-detail-ui.css?v=20261223-0712"><link rel="manifest" href="manifest-en.webmanifest?v=20261223-0712"><link rel="icon" href="goldy-mail-brand-20261220-0036-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="goldy-mail-brand-20261220-0036-180.png" sizes="180x180">
+<script defer src="mail-reading.js?v=20261223-0712"></script><script defer src="mail-voice.js?v=20261223-0712"></script><script defer src="mail-ai.js?v=20261223-0712"></script><script defer src="mail-drive-cache.js?v=20261223-0712"></script><script defer src="mail-extras.js?v=20261223-0712"></script><script defer src="mail-detail-ui.js?v=20261223-0712"></script><script defer src="mail-cache.js?v=20261223-0712"></script><script defer src="mail.js?v=20261223-0712"></script><script defer src="shared-adapter.js?v=20261223-0712"></script>
 </head>
-<body data-version="20261222-2314" data-goldy-common-shell data-goldy-chrome-follow data-title-zh="GoldyAi 邮箱" data-title-en="GoldyAi Mail">
+<body data-version="20261223-0712" data-goldy-common-shell data-goldy-chrome-follow data-title-zh="GoldyAi 邮箱" data-title-en="GoldyAi Mail">
 <header><div data-goldy-header-anchor></div><div id="previewHeader" hidden aria-hidden="true"><button id="language" type="button" tabindex="-1" hidden>English</button></div></header>
 <main id="app">
 <div id="status" role="status" class="mail-background-status" aria-live="polite" hidden></div>
@@ -43,7 +43,7 @@
 </div>
 </section>
 <section id="aiWorkspace" hidden aria-label="GoldyAi 助手"></section>
-<section id="mailGuideSettings" hidden><button type="button" id="mailGuideReplay">操作教学</button><div id="mailExtrasSettings"></div></section><section id="mailDetail" hidden></section><section id="attachmentWorkspace" hidden><div class="list-head"><h2 data-t="attachments">附件</h2><span id="attachmentCount"></span></div><div class="attachment-actions"><input id="attachmentPicker" type="file" multiple><button id="clearAttachments" data-t="clearAttachments">清空附件记录</button></div><div id="attachmentList"></div></section>
+<section id="mailGuideSettings" hidden><button type="button" id="mailGuideReplay">操作教学</button><div id="mailExtrasSettings"></div></section><section id="mailDetail" hidden></section><section id="composeWorkspace" hidden aria-label="写邮件"></section><section id="attachmentWorkspace" hidden><div class="list-head"><h2 data-t="attachments">附件</h2><span id="attachmentCount"></span></div><div class="attachment-actions"><input id="attachmentPicker" type="file" multiple><button id="clearAttachments" data-t="clearAttachments">清空附件记录</button></div><div id="attachmentList"></div></section>
 
 </main>
 <nav data-goldy-main-nav id="nav">
@@ -51,7 +51,7 @@
   <button data-route="sent"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg><span data-t="sent">已发送</span></button>
   <button data-route="compose"><svg viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M14 11l-5 4 1-5 8-8 4 4z"/></svg><span data-t="compose">写邮件</span></button>
   <button data-route="favorites"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span data-t="favShort">收藏夹</span></button>
-  <button data-route="settings"><svg viewBox="0 0 24 24"><path d="m21 11-9 9a5 5 0 0 1-7-7l10-10a3 3 0 0 1 4 4l-9 9a1.5 1.5 0 0 1-2-2l8-8"/></svg><span data-t="attachments">附件</span></button>
+  <button data-route="attachments"><svg viewBox="0 0 24 24"><path d="m21 11-9 9a5 5 0 0 1-7-7l10-10a3 3 0 0 1 4 4l-9 9a1.5 1.5 0 0 1-2-2l8-8"/></svg><span data-t="attachments">附件</span></button>
   <button data-route="ai"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9Z"/></svg><span data-t="aiTab">AI</span></button>
 </nav>
 <dialog id="dialog"><div id="dialogBody"></div></dialog><noscript>请启用 JavaScript。</noscript>

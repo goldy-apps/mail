@@ -1103,3 +1103,106 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
  position:fixed!important;bottom:0!important;z-index:1001!important;visibility:visible!important;
 }
+
+
+/* === v20261223-0610: fixed translate capsule contrast, tight bottom bar dock, collapsible folder bar & iOS jiggle/drag === */
+
+/* 1. Translation capsule ("中 A") — ALWAYS high contrast, immune to custom theme colors */
+#mailDetail.gmd-shell .gmd-lang-capsule {
+  background: #f3efe4 !important;
+  border: 1.5px solid #9f8656 !important;
+  color: #2c2314 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1) !important;
+}
+#mailDetail.gmd-shell .gmd-lang-capsule .gmd-lang-thumb {
+  background: #89672e !important;
+}
+#mailDetail.gmd-shell .gmd-lang-capsule span {
+  color: #2c2314 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#mailDetail.gmd-shell .gmd-lang-capsule[data-lang="zh"] span.gmd-l-zh,
+#mailDetail.gmd-shell .gmd-lang-capsule[data-lang="en"] span.gmd-l-en {
+  color: #ffffff !important;
+}
+
+/* 2. Bottom two rows flush together (no extra safe-area double-offset; opacity left to user prefs) */
+#mailDetail.gmd-shell .gmd-util-bar {
+  bottom: var(--goldy-nav-space, 56px) !important;
+  padding: 2px 8px 3px !important;
+  margin-bottom: 0 !important;
+}
+#mailDetail.gmd-shell .gmd-scroll-area {
+  padding-bottom: calc(var(--goldy-nav-space, 56px) + 56px) !important;
+}
+#mailDetail.gmd-shell .gmd-toast,
+#mailDetail.gmd-shell .gmd-trans-status {
+  bottom: calc(var(--goldy-nav-space, 56px) + 56px) !important;
+}
+
+/* 6. Second row folder bar: collapsed/hidden by default, toggleable from top bar */
+#mailDetail.gmd-shell .gmd-folder-bar.is-collapsed {
+  display: none !important;
+}
+#mailDetail.gmd-shell.has-folder-bar-open .gmd-scroll-area {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 108px) !important;
+}
+#mailDetail.gmd-shell:not(.has-folder-bar-open) .gmd-scroll-area {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+}
+#mailDetail.gmd-shell .gmd-folder-toggle-btn.is-open {
+  border-color: #89672e !important;
+  background: rgba(137, 103, 46, 0.16) !important;
+}
+
+/* iOS jiggle edit mode applies to BOTH folder bar and utility bar */
+#mailDetail.gmd-shell.is-editing .gmd-folder-bar .gmd-middle-scroll .gmd-strip-card,
+#mailDetail.gmd-shell.is-editing .gmd-util-bar .gmd-middle-scroll .gmd-strip-card {
+  animation: gmdCardJiggle 0.28s infinite ease-in-out;
+}
+#mailDetail.gmd-shell.is-editing .gmd-folder-bar .gmd-minus-badge,
+#mailDetail.gmd-shell.is-editing .gmd-util-bar .gmd-minus-badge {
+  display: flex !important;
+}
+#mailDetail.gmd-shell .gmd-strip-card.is-dragging {
+  opacity: 0.72 !important;
+  transform: scale(1.08) !important;
+  z-index: 60 !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2) !important;
+  animation: none !important;
+}
+
+/* 7. Inline cloud translation toggle chip */
+#mailDetail.gmd-shell .gmd-cloud-trans-pill {
+  border: 1px solid #b8a57a;
+  background: #f6f1e4;
+  color: #2c2314;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: auto;
+}
+#mailDetail.gmd-shell .gmd-cloud-trans-pill.is-on {
+  background: #89672e;
+  border-color: #89672e;
+  color: #ffffff;
+}
+
+
+/* === v20261223-0640: Mail read-aloud speaker button (Magic English WMMicrosoftVoice) === */
+#mailDetail.gmd-shell .gmd-speak-btn.is-speaking {
+  background: #89672e !important;
+  border-color: #89672e !important;
+  color: #ffffff !important;
+}
+#mailDetail.gmd-shell .gmd-speak-btn.is-speaking svg {
+  color: #ffffff !important;
+  animation: gmdSpeakPulse 1.1s infinite ease-in-out;
+}
+@keyframes gmdSpeakPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
