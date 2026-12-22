@@ -28,7 +28,7 @@ body[data-goldy-chrome-follow] .goldy-drive-search-row{display:flex;justify-cont
 body[data-drive-tab="Album"] .goldy-drive-search-row{display:none}
 body[data-goldy-chrome-follow] #searchButton{background:transparent;border:0;color:var(--gh-ink);font-size:24px;line-height:1;min-height:40px;min-width:40px}
 body[data-drive-tab="Album"] #app > .seg:first-child{margin-top:0}
-#goldy-release-version{display:block;box-sizing:border-box;width:100%;padding:10px 4px 8px;margin:0;text-align:center;white-space:nowrap;font-size:clamp(9px,2.8vw,12px);line-height:1.4;font-weight:400;color:var(--gh-ink);background:transparent;border:0;box-shadow:none}
+#goldy-release-version{display:none!important;visibility:hidden!important;height:0!important;padding:0!important;margin:0!important;overflow:hidden!important}
 
 /* Approved compact album toolbar; only image grids respond to pinch. */
 #app .album-sources,#app .album-filters .seg{padding:0;gap:4px;margin:0 0 4px;background:transparent}
@@ -946,7 +946,7 @@ body.compose-active #nav {
   z-index: 920;
   display: flex;
   flex-direction: column;
-  background: var(--paper, #fcf7eb);
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb));
   padding-bottom: var(--goldy-nav-space, 56px);
   overflow: hidden;
 }
@@ -956,8 +956,8 @@ body.compose-active #nav {
   justify-content: space-between;
   gap: 8px;
   padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 6px;
-  border-bottom: 1px solid #e7dcc3;
-  background: var(--paper, #fcf7eb);
+  border-bottom: 1px solid var(--gmd-border-soft, #e7dcc3);
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb));
   flex-shrink: 0;
 }
 #composeWorkspace .gmc-title {
@@ -976,7 +976,7 @@ body.compose-active #nav {
 }
 #composeWorkspace .gmc-send-btn {
   border: 0;
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   color: #ffffff;
   border-radius: 999px;
   padding: 6px 16px;
@@ -991,8 +991,8 @@ body.compose-active #nav {
   gap: 6px;
   overflow-x: auto;
   padding: 6px 10px;
-  border-bottom: 1px solid #ede2cb;
-  background: #faf3e4;
+  border-bottom: 1px solid var(--gmd-border-soft, #ede2cb);
+  background: var(--gmd-bg-app, #faf3e4);
   flex-shrink: 0;
 }
 #composeWorkspace .gmc-botbar {
@@ -1137,7 +1137,7 @@ body.compose-active #nav {
   cursor: pointer;
 }
 #app #aiWorkspace .mail-ai-mini-pill.is-active {
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   border-color: #89672e;
   color: #fff;
 }
@@ -1189,7 +1189,7 @@ body.compose-active #nav {
   word-break: break-word;
 }
 #app #aiWorkspace .mail-ai-msg.is-user .mail-ai-bubble {
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }
@@ -1220,7 +1220,7 @@ body.compose-active #nav {
   gap: 6px;
   padding-top: 6px;
   border-top: 1px solid #eadfc7;
-  background: var(--paper, #fcf7eb);
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb));
 }
 #app #aiWorkspace .mail-ai-chips {
   display: flex;
@@ -1256,7 +1256,7 @@ body.compose-active #nav {
 }
 #app #aiWorkspace .mail-ai-send-btn {
   border: 0;
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   color: #ffffff;
   border-radius: 18px;
   height: 38px;
@@ -1305,7 +1305,7 @@ body > .goldy-footer-version,
   z-index: 910;
   display: flex;
   flex-direction: column;
-  background: var(--paper, #fcf7eb);
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb));
   padding-bottom: var(--goldy-nav-space, 56px);
   overflow: hidden;
 }
@@ -1315,7 +1315,7 @@ body > .goldy-footer-version,
   justify-content: space-between;
   gap: 6px;
   padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 6px;
-  border-bottom: 1px solid #e7dcc3;
+  border-bottom: 1px solid var(--gmd-border-soft, #e7dcc3);
   flex-shrink: 0;
 }
 #attachmentWorkspace .gfm-title {
@@ -1337,14 +1337,14 @@ body > .goldy-footer-version,
   cursor: pointer;
 }
 #attachmentWorkspace .gfm-tab.is-active {
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   border-color: #89672e;
   color: #ffffff;
   font-weight: 700;
 }
 #attachmentWorkspace .gfm-upload-btn {
   border: 0;
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   color: #ffffff;
   border-radius: 999px;
   padding: 5px 11px;
@@ -1360,8 +1360,8 @@ body > .goldy-footer-version,
   gap: 8px;
   overflow-x: auto;
   padding: 6px 10px;
-  border-bottom: 1px solid #ede2cb;
-  background: #faf3e4;
+  border-bottom: 1px solid var(--gmd-border-soft, #ede2cb);
+  background: var(--gmd-bg-app, #faf3e4);
   flex-shrink: 0;
 }
 #attachmentWorkspace .gfm-pill-group {
@@ -1502,7 +1502,7 @@ body > .goldy-footer-version,
   overflow-x: auto;
   padding: 6px 10px;
   border-top: 1px solid #e7dcc3;
-  background: #faf3e4;
+  background: var(--gmd-bg-app, #faf3e4);
   flex-shrink: 0;
 }
 #attachmentWorkspace .gfm-bot-chip {
@@ -1517,7 +1517,7 @@ body > .goldy-footer-version,
   white-space: nowrap;
 }
 #attachmentWorkspace .gfm-bot-chip.is-on {
-  background: #89672e;
+  background: var(--gmd-primary, #89672e);
   border-color: #89672e;
   color: #fff;
 }
@@ -1549,7 +1549,7 @@ body > .goldy-footer-version,
   padding: 8px 10px;
   border: 1px solid #e5d7bb;
   border-radius: 10px;
-  background: #faf3e4;
+  background: var(--gmd-bg-app, #faf3e4);
   font-size: 11px;
   line-height: 1.45;
   color: #4f4026;
@@ -1579,4 +1579,199 @@ body > .goldy-footer-version,
 #app #aiWorkspace .mail-ai-chat-input:focus-visible {
   outline: 2px solid rgba(137, 103, 46, 0.35);
   outline-offset: 1px;
+}
+
+/* === v20261223-0732: Unified palette sync, restored folder bar, hide fixed version label === */
+
+/* Hide fixed/top release version labels completely; version only appears at bottom of #mailListScroll */
+#goldy-release-version,
+.goldy-release-version,
+header #version,
+header .goldy-version,
+#app > #version,
+#app > .goldy-version,
+#app > .goldy-release-version {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+#app #mailListScroll #version {
+  display: block !important;
+  position: static !important;
+  visibility: visible !important;
+  height: auto !important;
+  margin: 12px 0 !important;
+  text-align: center !important;
+  font-size: 10px !important;
+}
+
+/* Remove old settings page completely */
+#mailGuideSettings {
+  display: none !important;
+}
+
+/* Always keep the second-row folder bar visible across Reader, Home, Attachments, Compose */
+.gmd-folder-bar,
+.gmd-folder-bar.is-collapsed,
+.mail-home-folders,
+.mail-sync-folders {
+  display: flex !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  overflow: visible !important;
+  flex-shrink: 0 !important;
+}
+.gmd-folder-bar .gmd-minus-badge {
+  display: none !important;
+}
+
+/* Unified theme colors following user palette (--gmd-*) across Home, Compose, Attachments, AI */
+#mailWorkspace,
+#attachmentWorkspace.gfm-shell,
+#composeWorkspace:not([hidden]),
+#aiWorkspace:not([hidden]) {
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+}
+#mailWorkspace .album-filters,
+#mailWorkspace #sortBar,
+#mailWorkspace .mail-home-folders,
+#attachmentWorkspace .gfm-top1,
+#attachmentWorkspace .gfm-top2,
+#attachmentWorkspace .gfm-botbar,
+#attachmentWorkspace .mail-sync-folders,
+#composeWorkspace .gmc-topbar,
+#composeWorkspace .gmc-subbar,
+#composeWorkspace .gmc-botbar,
+#composeWorkspace .mail-sync-folders,
+header .goldy-common-header,
+header [data-goldy-header-anchor] {
+  background: var(--gmd-bg-app, var(--paper, #fcf7eb)) !important;
+  border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.2)) !important;
+}
+#mailWorkspace #sortBar button,
+#composeWorkspace .gmc-icon-btn,
+#composeWorkspace .gmc-chip,
+#attachmentWorkspace .gfm-tab,
+#attachmentWorkspace .gfm-pill,
+#attachmentWorkspace .gfm-bot-chip {
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.85)) !important;
+  color: var(--gmd-btn-text, #2c2314) !important;
+  border-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.28)) !important;
+}
+#mailWorkspace #sortBar button.active,
+#composeWorkspace .gmc-send-btn,
+#attachmentWorkspace .gfm-tab.is-active,
+#attachmentWorkspace .gfm-pill.is-active,
+#attachmentWorkspace .gfm-bot-chip.is-on {
+  background: var(--gmd-primary, #89672e) !important;
+  color: #ffffff !important;
+  border-color: var(--gmd-primary, #89672e) !important;
+}
+#composeWorkspace .gmc-title,
+#attachmentWorkspace .gfm-title,
+#mailWorkspace #listTitle {
+  color: var(--gmd-text, var(--gmd-btn-text, #2c2314)) !important;
+}
+#composeWorkspace .gmc-field {
+  border-bottom-color: var(--gmd-border-soft, rgba(137, 103, 46, 0.2)) !important;
+}
+#composeWorkspace .gmc-label {
+  color: var(--gmd-muted, #6f5d3e) !important;
+}
+#composeWorkspace .gmc-body,
+#composeWorkspace .gmc-field input {
+  color: var(--gmd-text, #1f1910) !important;
+  background: transparent !important;
+}
+#composeWorkspace .gmc-chip.is-danger,
+#attachmentWorkspace .gfm-bot-chip.is-danger {
+  color: #b42318 !important;
+  border-color: rgba(180, 35, 24, 0.35) !important;
+}
+/* Keep Compose bottom nav visible */
+body.compose-active #nav {
+  display: grid !important;
+  visibility: visible !important;
+  z-index: 960 !important;
+}
+#mailWorkspace .mail-sync-folders,
+#attachmentWorkspace .mail-sync-folders,
+#composeWorkspace .mail-sync-folders {
+  padding: 4px 8px !important;
+  min-height: 48px !important;
+  border-bottom: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.16)) !important;
+}
+
+/* === v20261223-0738: 1:1 shared folder bar card styling across Home, Attachments, Compose === */
+.mail-sync-folders.goldy-shared-folders {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px 8px 6px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+}
+.mail-sync-folders .gmd-middle-scroll,
+.mail-home-folders .gmd-middle-scroll {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.mail-sync-folders .gmd-middle-scroll::-webkit-scrollbar,
+.mail-home-folders .gmd-middle-scroll::-webkit-scrollbar {
+  display: none !important;
+}
+.mail-sync-folders .gmd-strip-card,
+.mail-home-folders .gmd-strip-card {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 48px !important;
+  height: 44px !important;
+  padding: 4px 8px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--gmd-border-soft, rgba(137, 103, 46, 0.22)) !important;
+  background: var(--gmd-card-bg, rgba(255, 255, 255, 0.8)) !important;
+  color: var(--gmd-btn-text, #2c2314) !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  gap: 2px !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+.mail-sync-folders .gmd-strip-card.is-active,
+.mail-home-folders .gmd-strip-card.is-active {
+  background: color-mix(in srgb, var(--gmd-primary, #89672e) 18%, var(--gmd-card-bg, #ffffff)) !important;
+  border-color: var(--gmd-primary, #89672e) !important;
+  font-weight: 700 !important;
+}
+.mail-sync-folders .gmd-strip-card svg,
+.mail-home-folders .gmd-strip-card svg {
+  color: var(--gmd-btn-icon, var(--gmd-primary, #89672e)) !important;
+}
+.mail-sync-folders .goldy-folder-icon-row,
+.mail-home-folders .goldy-folder-icon-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+.mail-sync-folders .goldy-folder-count,
+.mail-home-folders .goldy-folder-count {
+  font-size: 10px !important;
+  opacity: 0.78 !important;
 }

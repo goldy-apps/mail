@@ -87,10 +87,10 @@
   let editMode = false;
   let toastTimer = null;
   let activeFolderId = 'all';
-  let metaHidden = false;
+  let metaHidden = true;
   const FOLDER_BAR_OPEN_KEY = 'goldy.mail.detail.folderBarOpen';
   const FOLDER_ORDER_KEY = 'goldy.mail.detail.folderOrder';
-  let folderBarOpen = getStoredStr(FOLDER_BAR_OPEN_KEY, '0') === '1';
+  let folderBarOpen = true;
   let transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
 
   function loadJson(k, fallback) {
@@ -385,7 +385,7 @@
       return card;
     };
     const middle=el('div',undefined,'gmd-middle-scroll');
-    const hidden=new Set([...(opts.hiddenFolders?.()||[]),...(opts.extraHidden||[])]);
+    const hidden=new Set(opts.allowHide?[...(opts.hiddenFolders?.()||[]),...(opts.extraHidden||[])]:[]);
     const order=loadJson(FOLDER_ORDER_KEY,[]);
     const items=entries.slice(1).filter(f=>!hidden.has(f.id));
     if(Array.isArray(order)&&order.length){
@@ -398,9 +398,6 @@
       const card=make(f);
       card.dataset.sortId=f.id;
       if(opts.withEditBadges){
-        const badge=el('span','−','gmd-minus-badge');
-        badge.dataset.rmFolder=f.id;
-        card.prepend(badge);
         opts.attachCardEdit?.(card,middle,FOLDER_ORDER_KEY);
       }
       card.addEventListener('click',e=>{
@@ -462,6 +459,7 @@
     area.classList.toggle('is-editing', editMode);
     area.replaceChildren();
 
+    metaHidden = true;
     transState = { mode: 'original', titleText: '', bodyText: '', translated: false, unavailable: false, loading: false };
 
     const sender = parseSender(full.from || m.from || '');
@@ -621,12 +619,12 @@
       compose({ subject: 'Fwd: ' + subjectStr, body: buildComposeBody(contentText) });
     });
 
-    const folderToggleBtn = makeIconBtn(L('显示/收起文件夹栏', 'Toggle folder bar'), '<path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', () => {
-      folderBarOpen = !folderBarOpen;
-      setStoredStr(FOLDER_BAR_OPEN_KEY, folderBarOpen ? '1' : '0');
-      folderBar.classList.toggle('is-collapsed', !folderBarOpen);
-      area.classList.toggle('has-folder-bar-open', folderBarOpen);
-      folderToggleBtn.classList.toggle('is-open', folderBarOpen);
+    const folderToggleBtn = makeIconBtn(L('文件夹栏', 'Folders'), '<path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>', () => {
+      folderBarOpen = true;
+      folderBar.classList.remove('is-collapsed');
+      area.classList.add('has-folder-bar-open');
+      folderToggleBtn.classList.add('is-open');
+      folderBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     folderToggleBtn.classList.add('gmd-folder-toggle-btn');
     folderToggleBtn.classList.toggle('is-open', folderBarOpen);
@@ -711,8 +709,8 @@
     }
 
     function renderFolders() {
-      renderFolderBar(folderBar,{lang,messages,folders:ctx.getFolders(),getMeta,active:activeFolderId,hiddenFolders:ctx.hiddenFolders,
-        extraHidden:loadJson(FOLDER_HIDDEN_KEY,[]),
+      renderFolderBar(folderBar,{lang,messages,folders:ctx.getFolders(),getMeta,active:activeFolderId,hiddenFolders:()=>[],
+        extraHidden:[],
         withEditBadges:true,
         isEditing:()=>editMode,
         attachCardEdit:attachDragReorder,
@@ -779,18 +777,22 @@
     }, { passive: true });
 
     // Subject Row (fixed 12px left, hide/expand right)
-    const subjectRow = el('div', undefined, 'gmd-subject-row');
-    const heading = el('h1', subjectStr, 'gmd-subject-text');
+    const subjectRow = el('div', undefined, 'gmd-subject-row' + (metaHidden ? ' is-meta-collapsed' : ''));
+    const heading = el('h1', subjectStr, 'gmd-subject-text' + (metaHidden ? ' is-hidden' : ''));
     const toggleMetaBtn = el('button', metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide'), 'gmd-toggle-meta-btn');
     toggleMetaBtn.type = 'button';
+    toggleMetaBtn.setAttribute('aria-expanded', String(!metaHidden));
     subjectRow.append(heading, toggleMetaBtn);
 
     // 3-Row Meta Panel
     const metaPanel = el('section', undefined, 'gmd-meta-panel' + (metaHidden ? ' is-hidden' : ''));
     toggleMetaBtn.onclick = () => {
       metaHidden = !metaHidden;
+      subjectRow.classList.toggle('is-meta-collapsed', metaHidden);
+      heading.classList.toggle('is-hidden', metaHidden);
       metaPanel.classList.toggle('is-hidden', metaHidden);
       toggleMetaBtn.textContent = metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide');
+      toggleMetaBtn.setAttribute('aria-expanded', String(!metaHidden));
     };
 
     function miniBtn(title, innerHtml, onClick, extraCls) {
@@ -994,12 +996,18 @@
         const b = el('button', label, 'gmd-trans-chip' + (transState.mode === id ? ' is-active' : ''));
         b.type = 'button';
         b.dataset.mode = id;
-        b.onclick = () => paintTranslation(id);
+        b.onclick = () => {
+          if ((id === 'translated' || id === 'both') && !transState.translated) {
+            void runTranslation(true, id);
+            return;
+          }
+          paintTranslation(id);
+        };
         transBar.append(b);
       }
     }
 
-    async function runTranslation(switchToTranslated) {
+    async function runTranslation(switchToTranslated, targetMode) {
       if (transState.translated) {
         paintTranslation(transState.mode === 'translated' ? 'original' : 'translated');
         toast(transState.mode === 'translated' ? L('已切换译文视图', 'Translation view') : L('已切换原文视图', 'Original view'));
@@ -1033,16 +1041,24 @@
             translatedNode.textContent = transState.bodyText || origBody;
           }
           renderTransChips();
-          paintTranslation(switchToTranslated ? 'translated' : 'original');
+          paintTranslation(switchToTranslated ? (targetMode || 'translated') : 'original');
           if (switchToTranslated) toast(L('已完成翻译', 'Translated'));
         } else if (tRes.unavailable || bRes.unavailable) {
           transState.unavailable = true;
-          if (switchToTranslated) toast(L('当前翻译服务暂不可用，已保留原文', 'Translation unavailable'));
+          const rsn = bRes.reason || tRes.reason || '';
+          const msgZh = rsn === 'consent_required'
+            ? '请先开启云翻译开关'
+            : rsn === 'no_service'
+              ? '未配置翻译服务，请先在 AI 页填写 Gemini Key'
+              : rsn === 'too_long'
+                ? '邮件过长，暂不支持单次翻译'
+                : '当前翻译服务暂不可用' + (rsn ? '（' + rsn + '）' : '');
+          if (switchToTranslated) toast(L(msgZh, 'Translation unavailable: ' + (rsn || 'service')));
         } else if (switchToTranslated) {
           toast(L('当前邮件无需翻译', 'No translation needed'));
         }
-      } catch {
-        if (switchToTranslated) toast(L('翻译失败，已保留原文', 'Translation failed'));
+      } catch (err) {
+        if (switchToTranslated) toast(L('翻译失败：' + (err?.message || '请检查网络或 API Key'), 'Translation failed: ' + (err?.message || 'check key')));
       } finally {
         transState.loading = false;
       }
@@ -1514,5 +1530,13 @@
     if (!ctx.loading) void runTranslation(false);
   }
 
-  root.GoldyMailDetailUI = { render, renderFolderBar, showLoading, clear };
+  function syncTheme() {
+    try {
+      const saved = loadJson(PALETTE_KEY, null);
+      if (saved && saved.primary) applyPalette(saved.primary, saved.secondary, saved.grad2);
+      else if (typeof applyPalette === 'function') applyPalette(GOLDY_PALETTES[0].primary, GOLDY_PALETTES[0].secondary, GOLDY_PALETTES[0].grad2);
+    } catch {}
+  }
+  syncTheme();
+  root.GoldyMailDetailUI = { render, renderFolderBar, showLoading, clear, syncTheme };
 })(window);

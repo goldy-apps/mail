@@ -128,8 +128,11 @@
    JSON.stringify(items)
   ].join('\n');
   const out = await callGemini({ uid, prompt, signal, checkConsent });
-  const cleaned = out.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-  const parsed = JSON.parse(cleaned);
+  const cleaned = String(out || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const sIdx = cleaned.indexOf('[');
+  const eIdx = cleaned.lastIndexOf(']');
+  const jsonText = (sIdx !== -1 && eIdx > sIdx) ? cleaned.slice(sIdx, eIdx + 1) : cleaned;
+  const parsed = JSON.parse(jsonText);
   if (!Array.isArray(parsed) || parsed.length !== items.length) throw Error('invalid_translation');
   return parsed.map(v => String(v));
  }

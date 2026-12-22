@@ -12,7 +12,12 @@ function pieces(s){return String(s).split(/(\r?\n)/).flatMap(line=>{
  if(/(?:^|\s)(?:address|地址|邮编|postcode|postal|shipping address)\s*[:：]/i.test(line)||/\b\d+\s+[^,]+\s+(?:street|road|avenue|drive|lane|court|st|rd|ave)\b/i.test(line))return [{text:line,keep:true}];
  let at=0,arr=[];for(const m of line.matchAll(protect)){if(m.index>at)arr.push({text:line.slice(at,m.index),keep:false});arr.push({text:m[0],keep:true});at=m.index+m[0].length}if(at<line.length)arr.push({text:line.slice(at),keep:false});return arr;
 });}
-const source=s=>/[\u3400-\u9fff]/.test(s)?'zh':'en';
+function source(s){
+ const str=String(s||'');
+ const zhCount=(str.match(/[\u3400-\u9fff]/g)||[]).length;
+ const enCount=(str.match(/[A-Za-z]/g)||[]).length;
+ return zhCount>enCount?'zh':'en';
+}
 
 async function translate(text,target,{scope,remote,allowRemote=false,aiUid,checkConsent}={}){
  if(!text||!scope||!['zh','en'].includes(target))return {text,translated:false};
@@ -41,21 +46,37 @@ async function translate(text,target,{scope,remote,allowRemote=false,aiUid,check
 
   // Remote calls (both Gemini BYOK and backend /mail/translate) require explicit cloud consent.
   const canRemote=consentOk()&&myEpoch===consentEpoch&&!ctrl.signal.aborted;
-  const aiReady=canRemote&&Boolean(root.GoldyMailAI?.hasKey?.(aiUid));
-  if(!engine&&!aiReady&&(!canRemote||!remote))return {text,translated:false,unavailable:true};
+  const aiKeyUid=aiUid||'local';
+  const aiReady=canRemote&&Boolean(root.GoldyMailAI?.hasKey?.(aiKeyUid));
+  if(!engine&&!aiReady&&(!canRemote||!remote)){
+   const reason=!consentOk()?'consent_required':'no_service';
+   return {text,translated:false,unavailable:true,reason};
+  }
 
   let values;
   if(engine){
    values=[];for(const p of eligible)values.push(await engine.translate(p.text));
   } else if(aiReady){
-   if(eligible.length>120||text.length>20000)return {text,translated:false,unavailable:true};
-   values=await root.GoldyMailAI.translateTexts(eligible.map(p=>p.text),src,target,aiUid,{
-    signal:ctrl.signal,
-    allowRemote:true,
-    checkConsent:()=>consentOk()&&myEpoch===consentEpoch
-   });
+   if(eligible.length>120||text.length>20000)return {text,translated:false,unavailable:true,reason:'too_long'};
+   try{
+    values=await root.GoldyMailAI.translateTexts(eligible.map(p=>p.text),src,target,aiKeyUid,{
+     signal:ctrl.signal,
+     allowRemote:true,
+     checkConsent:()=>consentOk()&&myEpoch===consentEpoch
+    });
+   }catch(aiErr){
+    if(aiErr?.code==='consent_required'||aiErr?.code==='consent_withdrawn'||aiErr?.name==='AbortError')throw aiErr;
+    const canFallback=consentOk()&&myEpoch===consentEpoch&&!ctrl.signal.aborted;
+    if(!canFallback)return {text,translated:false,unavailable:true,reason:'consent_withdrawn'};
+    if(remote&&eligible.length<=100&&text.length<=16000){
+     values=await remote(eligible.map(p=>p.text),src,target);
+    }else{
+     return {text,translated:false,unavailable:true,reason:aiErr?.message||'ai_failed'};
+    }
+   }
   } else {
-   if(eligible.length>100||text.length>16000)return {text,translated:false,unavailable:true};
+   if(!consentOk()||myEpoch!==consentEpoch||ctrl.signal.aborted)return {text,translated:false,unavailable:true,reason:'consent_withdrawn'};
+   if(eligible.length>100||text.length>16000)return {text,translated:false,unavailable:true,reason:'too_long'};
    values=await remote(eligible.map(p=>p.text),src,target);
   }
   if(myEpoch!==consentEpoch||ctrl.signal.aborted||(!engine&&!consentOk())){
