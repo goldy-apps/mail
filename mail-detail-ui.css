@@ -1210,3 +1210,8 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.12); }
 }
+
+/* Match the established desktop mail column; no mobile change. */
+@media (min-width: 781px) {
+ #mailDetail.gmd-shell {width:780px!important;max-width:780px!important;margin-inline:auto!important}
+}

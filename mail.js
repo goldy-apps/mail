@@ -729,6 +729,26 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
  }catch(err){if(request===detailVersion&&still(stamp,scope))renderFull(m,false,err)}
 }
 
+// After SMTP acceptance, verify the authoritative Sent record once by the
+// stable Message-ID. This is a read only; never re-submit the draft or SMTP.
+let latestSentCheck=null;
+async function verifyAcceptedSent(receipt,{scope,uid,stamp,provider,sendId}) {
+ const marker={scope,uid,stamp,provider,sendId};latestSentCheck=marker;
+ const active=()=>latestSentCheck===marker&&still(stamp,scope)&&mailOwner===uid&&mailProvider===provider;
+ const pendingZh='邮件服务器已接受，尚未确认已发送记录，请勿重复发送。',pendingEn='Accepted; Sent record not yet confirmed. Do not resend.';
+ const doneZh='邮件服务器已接受，已发送记录已确认（不代表最终送达）。',doneEn='Accepted by mail server; Sent record confirmed (not delivery).';
+ if(!active())return;
+ say(receipt.sentRecordConfirmed?doneZh:pendingZh,receipt.sentRecordConfirmed?doneEn:pendingEn);
+ await load(true);
+ if(receipt.sentRecordConfirmed||!active()||navigator.onLine===false)return;
+ try {
+  const root=provider==='gmail'?'/mail':'/mail/'+provider;
+  const result=await mailRequest(root+'/send-status?verify=1&sendId='+encodeURIComponent(sendId),'GET',undefined,uid);
+  if(!active()||result.status!=='accepted'||result.messageId!==receipt.messageId||result.sentRecordConfirmed!==true)return;
+  await safeCache(localCache.setSendReceipt(scope,sendId,{...receipt,sentRecordConfirmed:true}));
+  if(active()&&!composeActive&&[pendingZh,pendingEn].includes($('status').textContent))say(doneZh,doneEn);
+ }catch{} // Preserve accepted / unconfirmed, never guess delivery or retry a send.
+}
 function closeCompose(){window.__goldySaveComposeDraft=null;composeActive=false;const cw=$('composeWorkspace');if(cw){cw.hidden=true;cw.replaceChildren();}document.body.classList.remove('compose-active');render();}
 function compose(d={}){
  const cw=$('composeWorkspace');
@@ -750,7 +770,7 @@ function compose(d={}){
  const zh=lang==='zh', L=(a,b)=>zh?a:b;
  const originScope=d.ownerScope||currentScope();
  const draftId=d.id||crypto.randomUUID();
- const originUid=mailOwner,originFrom=profile;
+ const originUid=mailOwner,originFrom=profile,originEpoch=epoch,originProvider=mailProvider;
  let sending=false, uncertain=Boolean(d.sendUncertain), retryTarget=null;
  const files=new Map();
  let attached=Array.isArray(d.attachments)?d.attachments.map(a=>({...a,ownerScope:a.ownerScope||originScope,readState:validDraftAttachment(a)||a.stored?'reading':'failed'})):[];
@@ -781,8 +801,7 @@ function compose(d={}){
    const sent=await sendViaGoldy({to:toInput.value.trim(),cc:ccInput.value.trim(),bcc:bccInput.value.trim(),subject:subInput.value.trim(),text:bodyInput.value,attachments:attached,sendId:draftId,expectedScope:originScope,expectedUid:originUid,expectedFrom:originFrom,onProgress:n=>{uploadStatus.hidden=false;uploadStatus.textContent=n===100?L('网络传输完成，等待邮箱服务器确认…','Upload complete; waiting for mail server…'):L('网络上传邮件 ','Uploading message ')+(n===null?'…':n+'%');}});
    await safeCache(localCache.setSendReceipt(originScope,draftId,sent));
    state.drafts=state.drafts.filter(x=>x.id!==draftId||x.ownerScope!==originScope);persist();
-   if(currentScope()===originScope){closeCompose();void load(true);}
-   say(sent.sentRecordConfirmed?'邮件服务器已接受，已发送记录已确认（不代表最终送达）。':'邮件服务器已接受，尚未确认已发送记录，请勿重复发送。',sent.sentRecordConfirmed?'Accepted by mail server; Sent record confirmed (not delivery).':'Accepted; Sent record not yet confirmed. Do not resend.');
+   if(still(originEpoch,originScope)){closeCompose();void verifyAcceptedSent(sent,{scope:originScope,uid:originUid,stamp:originEpoch,provider:originProvider,sendId:draftId});}
   }catch(err){
    uncertain=err.code==='send_uncertain';saveComposeDraft();
    uploadStatus.hidden=false;uploadStatus.textContent=err.message;say(err.message,err.message);

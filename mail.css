@@ -2164,3 +2164,12 @@ body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > #nav > button
 .gmc-att-chip progress{width:100%;height:7px;accent-color:var(--accent,#7851a9)}
 .gmc-upload-status{padding:8px 12px;overflow-wrap:anywhere;font-size:12px;color:var(--text,#333)}
 .gmc-upload-status[hidden]{display:none}
+
+/* Align desktop compose/reader to the existing 780px home and navigation column.
+   Narrow/mobile screens retain the established fixed, transparent toolbars. */
+@media (min-width: 781px) {
+ #app #composeWorkspace:not([hidden]) {
+  width:780px !important; max-width:780px !important; margin-inline:auto !important;
+ }
+ #composeWorkspace .gmc-send-btn:not(:disabled) {outline:1px solid var(--gmd-btn-icon);outline-offset:-1px}
+}
