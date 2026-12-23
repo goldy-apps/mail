@@ -635,7 +635,7 @@
       const bodyPart = showingTrans ? (transState.bodyText || contentText || bodies.text || '') : (contentText || bodies.text || '');
       return [titlePart, bodyPart].filter(Boolean).join('。 ');
     };
-    const speakBtn = makeIconBtn(L('朗读邮件', 'Read aloud'), '<path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', async () => {
+    const speakBtn = makeIconBtn(L('朗读邮件（微软语音与统一缓存）', 'Read aloud (Microsoft voice and shared cache)'), '<path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', async () => {
       if (!root.GoldyMailVoice?.toggle) { toast(L('语音模块未加载', 'Voice module unavailable')); return; }
       const txt = readMailText();
       if (!txt.trim()) { toast(L('没有可朗读的邮件内容', 'Nothing to read aloud')); return; }
@@ -778,7 +778,9 @@
 
     // Subject Row (fixed 12px left, hide/expand right)
     const subjectRow = el('div', undefined, 'gmd-subject-row');
-    const hasDetailAtts = Boolean((Array.isArray(full?.attachments) && full.attachments.length) || (Array.isArray(m?.attachments) && m.attachments.length));
+    const sourceAtts = full?.attachmentMetadataVersion===1?full.attachments:m?.attachmentMetadataVersion===1?m.attachments:full?.attachments;
+    const detailAtts = Array.isArray(sourceAtts)?sourceAtts.filter(a=>a.inline!==true&&a.isInline!==true&&!/^inline\b/i.test(a.disposition||'')):[];
+    const hasDetailAtts = detailAtts.length>0;
     const heading = el('h1', subjectStr + (hasDetailAtts ? ' 📎' : ''), 'gmd-subject-text');
     const toggleMetaBtn = el('button', metaHidden ? L('展开', 'Show') : L('隐藏', 'Hide'), 'gmd-toggle-meta-btn');
     toggleMetaBtn.type = 'button';
@@ -869,7 +871,7 @@
     r3Actions.append(heartBtn, starBtn, colorBtn);
     row3.append(r3Left, r3Actions);
 
-    const msgAtts = Array.isArray(full?.attachments) && full.attachments.length ? full.attachments : (Array.isArray(m?.attachments) ? m.attachments : []);
+    const msgAtts = detailAtts;
     if (msgAtts.length) {
       const attRow = el('div', undefined, 'gmd-meta-row gmd-meta-att-row');
       const attLeft = el('div', undefined, 'gmd-meta-left');
@@ -911,10 +913,10 @@
     zoomWrap.append(bilingualDivider, translatedNode);
 
     // Attachments inline summary if present
-    if (Array.isArray(full.attachments) && full.attachments.length) {
+    if (detailAtts.length) {
       const attBox = el('div', undefined, 'gmd-bilingual-divider');
-      attBox.textContent = L(`附件（${full.attachments.length}）：`, `Attachments (${full.attachments.length}): `) +
-        full.attachments.map(a => `${a.name} (${Math.ceil((a.size || 0) / 1024)} KB)`).join(' · ');
+      attBox.textContent = L(`附件（${detailAtts.length}）：`, `Attachments (${detailAtts.length}): `) +
+        detailAtts.map(a => `${a.name} (${Math.ceil((a.size || 0) / 1024)} KB)`).join(' · ');
       zoomWrap.append(attBox);
     }
 
@@ -1403,7 +1405,7 @@
     }
 
     function openAttachSheet() {
-      const atts = Array.isArray(full.attachments) ? full.attachments : [];
+      const atts = detailAtts;
       const html = atts.length
         ? atts.map(a => `<div class="gmd-lib-row"><span>${esc(a.name)}</span><span style="color:var(--gmd-muted);">${Math.ceil((a.size || 0) / 1024)} KB</span></div>`).join('')
         : `<div style="font-size:12px;color:var(--gmd-muted);">${L('当前邮件暂无附件。', 'No attachments on this message.')}</div>`;
@@ -1659,5 +1661,5 @@
     bar.append(allBtn, mid, addBtn);
   }
 
-  root.GoldyMailDetailUI = { render, renderFolderBar, renderTopBar, renderUtilBar, showLoading, clear, syncTheme };
+  root.GoldyMailDetailUI = { render, renderFolderBar, renderTopBar, renderUtilBar, showLoading, clear, syncTheme, openPalette: openSharedPaletteSheet };
 })(window);

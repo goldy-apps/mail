@@ -2083,3 +2083,84 @@ header,
   color: var(--gmd-accent-link, #1d5fd6);
   text-decoration: underline;
 }
+
+/* Homepage-only theme consistency; keep user's shared mail palette, styles and custom folder colors. */
+#app #mailWorkspace #sortBar > button,
+#app #mailWorkspace #homeSharedUtilBar .gmd-strip-card {
+  background: var(--gmd-card-bg) !important;
+  color: var(--gmd-btn-text) !important;
+  border-color: var(--gmd-border) !important;
+}
+#app #mailWorkspace #sortBar > button.active {
+  /* Overlay works for solid AND gradient card backgrounds (color-mix cannot mix a gradient). */
+  background: linear-gradient(color-mix(in srgb, var(--gmd-primary) 24%, transparent),color-mix(in srgb, var(--gmd-primary) 24%, transparent)),var(--gmd-card-bg) !important;
+  border-color: var(--gmd-primary) !important;
+}
+#app #mailWorkspace #sortBar > button svg,
+#app #mailWorkspace #homeSharedUtilBar .gmd-strip-card svg,
+#app #mailWorkspace #categoryStrip .gmd-strip-card svg {
+  color: var(--gmd-btn-icon) !important;
+}
+#app #mailWorkspace #categoryStrip .gmd-strip-card:not(.has-folder-color) {
+  border-color: var(--gmd-border) !important;
+  background: var(--gmd-card-bg) !important;
+}
+#app #mailWorkspace #categoryStrip .gmd-strip-card:not(.has-folder-color).is-active {
+  border-color: var(--gmd-primary) !important;
+  background: linear-gradient(color-mix(in srgb, var(--gmd-primary) 24%, transparent),color-mix(in srgb, var(--gmd-primary) 24%, transparent)),var(--gmd-card-bg) !important;
+}
+#app #mailWorkspace #homeSharedUtilBar .gmd-card-label {color:var(--gmd-btn-text)!important}
+#app #mailWorkspace .mail-row-wrap {border-color:var(--gmd-border-soft)!important}
+#app #mailWorkspace .mail-row-foot :is(.star,.heart) {color:var(--gmd-btn-icon)!important}
+#app #mailWorkspace :is(#search,#reopenBinding) {
+  background: var(--gmd-card-bg) !important;
+  border-color: var(--gmd-border) !important;
+  color: var(--gmd-btn-text) !important;
+}
+body:has(#mailWorkspace:not([hidden])) > header #goldy-onboarding .mail-header-address {
+  color:var(--gmd-text)!important;
+}
+html body:has(#mailWorkspace:not([hidden])) > #nav button[aria-current="page"] {color:var(--gmd-btn-icon)!important}
+/* Keep the title at two lines and the attachment visible alongside it; no vertical space added. */
+#app #mailWorkspace .mail-row-copy .mail-open {
+  display:flex;align-items:flex-start;gap:4px;overflow:hidden;
+}
+#app #mailWorkspace .mail-row-copy .mail-row-subject {flex:0 1 auto;min-width:0;max-height:38px}
+#app #mailWorkspace .mail-row-copy .mail-unread-dot {flex:0 0 8px;margin:5px 0 0}
+#app #mailWorkspace .mail-row-attach {
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 14px;width:14px;height:19px;margin:0;color:var(--gmd-btn-icon);
+}
+#app #mailWorkspace .mail-row-attach svg {width:14px;height:14px;display:block}
+/* The shared header/footer can carry its own earlier shell palette. Rebind its existing
+   presentation tokens locally, without altering the English master or saved theme keys. */
+body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > :is(header,#nav) {
+  --gh-ink:var(--gmd-btn-icon);
+  --gh-border:var(--gmd-border);
+  --gh-soft:var(--gmd-bg-app);
+  --gh-selected:color-mix(in srgb,var(--gmd-primary) 24%,var(--gmd-bg-app));
+  --goldy-theme-base:var(--gmd-primary);
+  --ga-ink:var(--gmd-btn-icon);
+  --ga-edge:var(--gmd-border);
+  --ga-soft:var(--gmd-bg-app);
+  --ga-light:var(--gmd-bg-app);
+  --ga-mid:var(--gmd-primary-2);
+  --ga-deep:var(--gmd-primary);
+  --ga-gradient:var(--gmd-card-bg);
+  --ga-selected:linear-gradient(color-mix(in srgb,var(--gmd-primary) 24%,transparent),color-mix(in srgb,var(--gmd-primary) 24%,transparent)),var(--gmd-card-bg);
+  --ga-action:var(--ga-selected);
+  --goldy-page-bg:var(--gmd-bg-app);
+  --goldy-shell-theme-light:var(--gmd-bg-app);
+  --goldy-shell-surface:var(--gmd-bg-app);
+}
+body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > #nav > button:not([aria-current="page"]) {
+  color:var(--gmd-muted)!important;
+}
+
+/* Compose only: attachment read lifecycle and network upload are separate statuses. */
+#composeWorkspace .gmc-att-list .gmc-att-chip{display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:100%;min-width:0}
+.gmc-att-name,.gmc-att-state{overflow-wrap:anywhere;min-width:0;max-width:100%}
+.gmc-att-state{flex:1 1 100%;color:var(--muted,#666)}
+.gmc-att-chip progress{width:100%;height:7px;accent-color:var(--accent,#7851a9)}
+.gmc-upload-status{padding:8px 12px;overflow-wrap:anywhere;font-size:12px;color:var(--text,#333)}
+.gmc-upload-status[hidden]{display:none}

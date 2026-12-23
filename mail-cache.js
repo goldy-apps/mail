@@ -3,11 +3,11 @@
  * v20261222-2118: adds persistence request, scope stats, export/import snapshot & cleanup. */
 (() => {
  'use strict';
- const DB='goldy.mail.local.v1', stores=['bindings','lists','bodies'];
+ const DB='goldy.mail.local.v1', stores=['bindings','lists','bodies','draftAttachments','sendReceipts'];
  let connection;
  function db(){
   if(!connection)connection=new Promise((resolve,reject)=>{
-   const req=indexedDB.open(DB,1);
+   const req=indexedDB.open(DB,2);
    req.onupgradeneeded=()=>{for(const s of stores)if(!req.result.objectStoreNames.contains(s))req.result.createObjectStore(s)};
    req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();connection=null};resolve(req.result)};
    req.onerror=()=>reject(req.error);
@@ -84,8 +84,13 @@
   setBody:(scope,id,full)=>put('bodies',bodyKey(scope,id),full),
   deleteBody:(scope,id)=>del('bodies',bodyKey(scope,id)),
   getAllBodies:bodiesByScope,
+  putDraftAttachment:(scope,id,content)=>{if(!scope||!id)throw Error("Missing draft scope");return put("draftAttachments",bodyKey(scope,id),content)},
+  getDraftAttachment:(scope,id)=>get("draftAttachments",bodyKey(scope,id)),
+  setSendReceipt:(scope,id,receipt)=>put('sendReceipts',bodyKey(scope,id),receipt),
+  getSendReceipt:(scope,id)=>get('sendReceipts',bodyKey(scope,id)),
   clearScope,
   stats,
   requestPersist
  };
 })();
+

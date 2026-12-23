@@ -2,11 +2,43 @@
 const RELEASE=new URL(self.location.href).searchParams.get('v');
 if(!/^\d{8}-\d{4}$/.test(RELEASE||''))throw Error('Missing formal release metadata');
 const VERSION='goldy-mail-shell-'+RELEASE;
-const CORE=['/mail/',...['mail.css','mail-detail-ui.css','mail-reading.js','mail-extras.js','mail-detail-ui.js','mail-cache.js','mail-ai.js','mail-drive-cache.js','mail.js','shared-adapter.js'].map(p=>'/mail/'+p+'?v='+encodeURIComponent(RELEASE))];
-self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
+// Exact script URLs from index.html. Precache on install, not post-load
+// ResourceTiming (first visit may have loaded scripts before SW control).
+const VOICE_CORE=[
+ '/english/wm-microsoft-voice.js?v=20261214-0815',
+ '/common-code/audio/releases/20261222-2012/ga-audio.js?v=20261222-2012',
+ '/common-code/audio/ga-voice-config.js?v=20261223-1217',
+ '/common-code/audio/releases/20261223-1217/ga-private-provider.js?v=20261223-1217',
+ '/mail/mail-voice.js?v='+encodeURIComponent(RELEASE)
+];
+const SHARED_MANIFEST='/english/shared/chrome/current/manifest.json';
+const SHARED_LOADER='/english/shared/chrome/current/goldy-loader.js?v='+encodeURIComponent(RELEASE);
+const AUTH_STATIC=[
+ '/english/shared/onboarding/20261215-1332/firebase-config.js',
+ 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js',
+ 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+];
+const CORE=['/mail/',...VOICE_CORE,SHARED_LOADER,...AUTH_STATIC,...['mail.css','mail-detail-ui.css','mail-reading.js','mail-extras.js','mail-detail-ui.js','mail-cache.js','mail-ai.js','mail-drive-cache.js','mail.js','shared-adapter.js'].map(p=>'/mail/'+p+'?v='+encodeURIComponent(RELEASE))];
+async function sharedManifest(cache){
+ // Cache a manifest only after its exact revision dependencies are available.
+ // This keeps the existing authenticated account bootstrap available offline.
+ const req=new Request(new URL(SHARED_MANIFEST,self.location.origin),{cache:'no-cache',credentials:'same-origin'});
+ const response=await fetch(req);
+ if(!response.ok||response.redirected)throw Error('Shared manifest unavailable');
+ const manifest=await response.clone().json(),recipe=manifest.integration;
+ const rev=String(manifest.dependencyRevision||manifest.version||'');
+ if(!recipe?.authoritative||!rev||!Array.isArray(recipe.stylesInOrder)||!Array.isArray(recipe.deferredScriptsInOrder))throw Error('Invalid shared manifest');
+ const paths=[...recipe.stylesInOrder,...recipe.deferredScriptsInOrder.map(x=>x.path).filter(Boolean)];
+ if(paths.length>80)throw Error('Shared manifest exceeds limit');
+ const exact=paths.map(path=>{const u=new URL(path,self.location.origin);if(u.origin!==self.location.origin||!publicAsset(u)||!/^\/(?:english\/shared\/|common-code\/)/.test(u.pathname))throw Error('Invalid shared dependency');u.searchParams.set('goldy-rev',rev);return u.href;});
+ const missing=[];for(const url of new Set(exact))if(!await cache.match(url))missing.push(url);
+ if(missing.length)await cache.addAll(missing);
+ await cache.put(req,response.clone());return response;
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(VERSION);await c.addAll(CORE);await sharedManifest(c);await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('goldy-mail-shell-')&&k!==VERSION)await caches.delete(k);await self.clients.claim()})()));
 function publicAsset(u){
- if(u.origin===self.location.origin)return /^\/(?:mail\/[\w.-]+\.(?:js|css|png|webmanifest)|english\/shared\/(?:chrome|onboarding)\/[\w./-]+\.(?:js|css|json)|common-code\/[\w./-]+\.(?:js|css))$/.test(u.pathname);
+ if(u.origin===self.location.origin)return VOICE_CORE.some(p=>new URL(p,self.location.origin).href===u.href)||/^\/(?:mail\/[\w.-]+\.(?:js|css|png|webmanifest)|english\/shared\/(?:chrome|onboarding)\/[\w./-]+\.(?:js|css|json)|common-code\/[\w./-]+\.(?:js|css))$/.test(u.pathname);
  return u.origin==='https://www.gstatic.com'&&/^\/firebasejs\/11\.10\.0\/[\w.-]+\.js$/.test(u.pathname);
 }
 async function fresh(req,key=req){
@@ -24,6 +56,9 @@ self.addEventListener('fetch',e=>{
    let timer;try{return await Promise.race([update.then(r=>r.ok?r:cached,()=>cached),new Promise(resolve=>timer=setTimeout(()=>resolve(cached),500))])}finally{clearTimeout(timer)}
   }));return;
  }
+ if(u.origin===self.location.origin&&u.pathname===SHARED_MANIFEST&&!u.search){
+  e.respondWith(caches.open(VERSION).then(async c=>{try{return await sharedManifest(c)}catch(e){const hit=await c.match(r);if(hit)return hit;throw e}}));return;
+ }
  if(publicAsset(u)){
   if(u.search&& !u.pathname.endsWith('.json'))e.respondWith(caches.open(VERSION).then(c=>c.match(r)).then(cached=>cached||fresh(r)));
   else e.respondWith(fresh(r));
@@ -31,5 +66,5 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('message',e=>{
  if(e.data?.type!=='warm-public'||!Array.isArray(e.data.urls))return;
- e.waitUntil(Promise.allSettled(e.data.urls.slice(0,100).map(s=>{const u=new URL(s);if(publicAsset(u))return fresh(new Request(u.href,{credentials:'omit',mode:'cors'}))})));
+ e.waitUntil(Promise.allSettled(e.data.urls.slice(0,100).map(s=>{const u=new URL(s);if(publicAsset(u))return caches.open(VERSION).then(async c=>{const req=new Request(u.href,{credentials:'omit',mode:'cors'});if(await c.match(req))return;return fresh(req)})})));
 });
