@@ -486,6 +486,7 @@ async function sendViaGoldy({to,cc,bcc,subject,text,attachments,expectedScope,ex
   xhr.onload=()=>{
    let d;try{d=JSON.parse(xhr.responseText)}catch{return uncertain()}
    if(d.error==='send_scope_required'||d.reason==='send_scope_required')return reject(Object.assign(Error('Gmail 需要发送授权。'),{code:'send_scope_required'}));
+   if(['qq','ali'].includes(provider)&&xhr.status===503&&d.error==='attachment_stage_retryable'&&d.retryable===true&&d.keepDraft===true&&d.sendId===sendId)return reject(Object.assign(Error('附件暂存暂不可用，尚未发送。请稍后使用同一草稿重试。'),{code:'attachment_stage_retryable'}));
    if(xhr.status===400||xhr.status===413)return reject(Error('发送请求未通过校验，草稿已保留：'+(d.error||xhr.status)));
    if(xhr.status!==200||d.protocol!==2||d.status!=='accepted'||d.provider!==(provider==='gmail'?'gmail':provider+'-smtp')||String(d.from).toLowerCase()!==expectedFrom.toLowerCase()||d.messageId!==('<'+sendId.toLowerCase()+'@'+expectedFrom.split('@')[1].toLowerCase()+'>')||!d.toAccepted||!d.ccAccepted||!d.bccAccepted||!d.attachmentsAccepted||!Number.isFinite(Date.parse(d.submittedAt)))return uncertain();
    resolve(d);
@@ -791,6 +792,7 @@ function compose(d={}){
     if(status.status!=='accepted'&&currentScope()===originScope)status=await mailRequest(root+'/send-status?verify=1&sendId='+encodeURIComponent(draftId),'GET',undefined,originUid);
     if(currentScope()!==originScope)return;
     if(status.status==='accepted'){await safeCache(localCache.setSendReceipt(originScope,draftId,status));state.drafts=state.drafts.filter(x=>x.id!==draftId||x.ownerScope!==originScope);persist();if(currentScope()===originScope){closeCompose();void load(true);}say('已受理，请勿重复发送。','Already accepted; do not resend.');}
+    else if(['qq','ali'].includes(originProvider)&&currentScope()===originScope&&mailOwner===originUid&&mailProvider===originProvider&&epoch===originEpoch&&window.__goldySaveComposeDraft===saveComposeDraft&&status.messageId===('<'+draftId.toLowerCase()+'@'+originFrom.split('@')[1].toLowerCase()+'>')&&status.retryable===true&&status.sentRecordConfirmed===false&&['preparing','preflight_retryable'].includes(status.status)){uncertain=false;if(!saveComposeDraft()){uncertain=true;drawAtts();return;}say('确认尚未发送，可使用同一草稿再次点击发送。','Confirmed not sent. Click Send again with the same draft.');lockEditor(false);drawAtts();}
     else if(status.sentRecordConfirmed)say('已通过邮件 ID 查到已发送记录；请勿重复发送。','Sent record found by message ID; do not resend.');else say('发送结果仍未确认，禁止重复发送。','Send outcome unknown; duplicate send blocked.');
    }catch{say('发送结果暂无法查询，请勿重发。','Status unavailable; do not resend.');}return;
   }
