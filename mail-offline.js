@@ -38,7 +38,7 @@ async function sharedManifest(cache){
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(VERSION);await c.addAll(CORE);await sharedManifest(c);await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('goldy-mail-shell-')&&k!==VERSION)await caches.delete(k);await self.clients.claim()})()));
 function publicAsset(u){
- if(u.origin===self.location.origin)return VOICE_CORE.some(p=>new URL(p,self.location.origin).href===u.href)||/^\/(?:mail\/[\w.-]+\.(?:js|css|png|webmanifest)|english\/shared\/(?:chrome|onboarding)\/[\w./-]+\.(?:js|css|json)|common-code\/[\w./-]+\.(?:js|css))$/.test(u.pathname);
+ if(u.origin===self.location.origin)return VOICE_CORE.some(p=>new URL(p,self.location.origin).href===u.href)||/^\/(?:mail\/[\w.-]+\.(?:mjs|js|css|png|webmanifest)|english\/shared\/(?:chrome|onboarding)\/[\w./-]+\.(?:mjs|js|css|json)|common-code\/[\w./-]+\.(?:js|css))$/.test(u.pathname);
  return u.origin==='https://www.gstatic.com'&&/^\/firebasejs\/11\.10\.0\/[\w.-]+\.js$/.test(u.pathname);
 }
 async function fresh(req,key=req){
@@ -68,3 +68,6 @@ self.addEventListener('message',e=>{
  if(e.data?.type!=='warm-public'||!Array.isArray(e.data.urls))return;
  e.waitUntil(Promise.allSettled(e.data.urls.slice(0,100).map(s=>{const u=new URL(s);if(publicAsset(u))return caches.open(VERSION).then(async c=>{const req=new Request(u.href,{credentials:'omit',mode:'cors'});if(await c.match(req))return;return fresh(req)})})));
 });
+// Shared notification support is additive: preserve the existing offline
+// service worker, its cache names and all account-specific data.
+try{importScripts('/english/shared/chrome/current/goldy-brand-registry.js','/common-code/notifications/releases/20261225-1924/goldy-notification-worker.js');self.GoldyNotificationWorker.install({app:'mail',home:'/mail/',brand:self.GoldyBrandRegistry.apps.mail,categories:['mail.gmail.new','mail.qq.new','mail.ali.new']});}catch{console.warn('Goldy notification module unavailable');}
