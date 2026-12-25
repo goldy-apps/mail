@@ -599,7 +599,7 @@ body[data-goldy-common-shell] header #goldy-onboarding.goldy-header-controls .ma
 .mail-guide-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--goldy-nav-space,65px) + 12px);width:min(92vw,400px);padding:12px;z-index:1000;color:var(--ink);background:var(--paper);border:1px solid var(--gh-border,var(--line));border-radius:12px;box-shadow:0 2px 12px #0002}
 .mail-guide-panel button{margin:5px 4px 0 0;min-height:32px;padding:5px 9px;color:var(--gh-ink,var(--gold))}
 
-#mailDetail .mail-detail-html{overflow-wrap:anywhere;max-width:100%;min-width:0}#mailDetail .mail-detail-html table{display:block;max-width:100%;overflow:auto}#mailDetail .mail-detail-html pre{white-space:pre-wrap;overflow-wrap:anywhere}#mailDetail .mail-detail-html a{color:var(--gh-ink,var(--gold))}
+#mailDetail .mail-detail-html{overflow-wrap:anywhere;max-width:100%;min-width:0}#mailDetail .mail-detail-html table{display:table;max-width:100%}#mailDetail .mail-detail-html pre{white-space:pre-wrap;overflow-wrap:anywhere}#mailDetail .mail-detail-html a{color:var(--gh-ink,var(--gold))}
 
 #mailExtrasSettings{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mail-translated-body{white-space:pre-wrap;overflow-wrap:anywhere}#mailDetail [hidden]{display:none!important}
 
