@@ -719,7 +719,7 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
     addFolder:(name)=>{const n=String(name||'').trim();if(!n||state.folders.some(x=>x.name===n))return;state.folders.push({id:crypto.randomUUID(),name:n,ownerScope:currentScope()});persist()},
     deleteFolder:(id)=>{const sc=currentScope();const i=state.folders.findIndex(x=>x.id===id&&isFolderOwnedBy(x,sc));if(i<0)return;state.folders.splice(i,1);if(filter==='f:'+id)filter='all';for(const k of Object.keys(state.meta)){if(k.startsWith('['+JSON.stringify(mailOwner||'')+',')&&state.meta[k]?.folder===id)delete state.meta[k].folder}persist()},
     compose,closeDetail,onSelectMail:(item,scope)=>void openMail(item,scope),
-    translateOptions,isLocalTranslationEnabled:localTranslationEnabled,setLocalTranslationEnabled,requestVersion:request,getCurrentVersion:()=>detailVersion
+    translateOptions,requestCloudTranslation:(path,method,body)=>mailRequest(path,method,body,owner),isTranslationCurrent:()=>still(stamp,scope)&&detailVersion===request,isLocalTranslationEnabled:localTranslationEnabled,setLocalTranslationEnabled,requestVersion:request,getCurrentVersion:()=>detailVersion
    });
    if(hasBody&&!loading&&!error)markOpenedRead(m,stamp,scope,request);
    return;
@@ -729,7 +729,7 @@ function textPart(p){if(!p)return null;if(p.mimeType==='text/plain'&&p.body?.dat
   pair.append(btn(t('reply'),()=>compose({to:full.from||m.from||'',subject:'Re: '+m.subject})),
   btn(t('forward'),()=>compose({subject:'Fwd: '+m.subject,body:content})));
   if(full.attachments?.length&&true){for(const a of full.attachments)area.append(el('p',a.name+' · '+Math.ceil(a.size/1024)+' KB','muted'))}
-  translateDetail(area,heading,pre,full,m,request);
+  if(localTranslationEnabled()&&!loading&&!error)translateDetail(area,heading,pre,full,m,request);
   if(hasBody&&!loading&&!error)markOpenedRead(m,stamp,scope,request);
  };
  try{
