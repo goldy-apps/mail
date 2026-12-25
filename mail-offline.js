@@ -70,4 +70,4 @@ self.addEventListener('message',e=>{
 });
 // Shared notification support is additive: preserve the existing offline
 // service worker, its cache names and all account-specific data.
-try{importScripts('/english/shared/chrome/current/goldy-brand-registry.js','/common-code/notifications/releases/20261225-1924/goldy-notification-worker.js');self.GoldyNotificationWorker.install({app:'mail',home:'/mail/',brand:self.GoldyBrandRegistry.apps.mail,categories:['mail.gmail.new','mail.qq.new','mail.ali.new']});}catch{console.warn('Goldy notification module unavailable');}
+try{importScripts('/english/shared/chrome/current/goldy-brand-registry.js','/common-code/notifications/releases/20261225-2040/goldy-notification-worker.js');self.GoldyNotificationWorker.install({app:'mail',home:'/mail/',brand:self.GoldyBrandRegistry.apps.mail,categories:['mail.gmail.new','mail.qq.new','mail.ali.new']});}catch{console.warn('Goldy notification module unavailable');}
