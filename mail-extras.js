@@ -65,6 +65,44 @@ async function translate(text,target,{scope}={}){
  return task;
 }
 
+// Goldy account gateway, existing independently verified Google Cloud NMT contract.
+const CLOUD_CONSENT='google-cloud-translation-no-training-v1';
+function detectLanguage(text){return source(text)}
+function needsTranslation(text,target){return !!text&&['zh','en'].includes(target)&&source(text)!==target&&pieces(text).some(p=>!p.keep&&/[A-Za-z\u3400-\u9fff]/.test(p.text))}
+async function translateApproved(text,target,{scope,request,approved,isCurrent}={}){
+ const original=String(text||'');
+ if(!needsTranslation(original,target))return {text:original,translated:false};
+ if(!scope||approved!==true||typeof request!=='function'||typeof isCurrent!=='function'||!isCurrent())return {text:original,translated:false,unavailable:true,reason:'consent_required'};
+ const src=source(original),myEpoch=consentEpoch,parts=pieces(original);
+ const eligible=parts.filter(p=>!p.keep&&p.text.trim()&&/[A-Za-z\u3400-\u9fff]/.test(p.text));
+ const check=()=>{if(myEpoch!==consentEpoch||!isCurrent())throw Object.assign(Error('account_or_message_changed'),{name:'AbortError'})};
+ const units=[];
+ for(const part of eligible){
+  const prefix=part.text.match(/^\s*/)[0],suffix=part.text.match(/\s*$/)[0],body=part.text.trim();
+  const segments=[];let current='';
+  for(const cp of body){if(current.length+cp.length>7500){segments.push(current);current=''}current+=cp}
+  if(current)segments.push(current);
+  const results=[];
+  for(let i=0;i<segments.length;i++)units.push({text:segments[i],accept:v=>{results[i]=v;if(results.filter(x=>typeof x==='string').length===segments.length)part.text=prefix+results.join('')+suffix}});
+ }
+ try{
+  let i=0;
+  while(i<units.length){
+   check();const batch=[];let len=0;
+   while(i<units.length&&batch.length<100&&len+units[i].text.length<=15000){batch.push(units[i]);len+=units[i].text.length;i++}
+   if(!batch.length)throw Error('invalid_translation_request');
+   const response=await request('/mail/translate','POST',{consent:true,clicked:true,privateDataConsent:CLOUD_CONSENT,source:src,target,texts:batch.map(u=>u.text)});
+   check();
+   const values=response?.texts;
+   if(!Array.isArray(values)||values.length!==batch.length||values.some(v=>typeof v!=='string'||!v.trim()))throw Error('invalid_translation_response');
+   batch.forEach((u,k)=>u.accept(values[k]));
+  }
+  check();const out=parts.map(p=>p.text).join('');
+  if(out===original)return {text:original,translated:false,unavailable:true,reason:'translation_unchanged'};
+  return {text:out,translated:true};
+ }catch(e){if(e?.name==='AbortError')return {text:original,translated:false,unavailable:true,reason:'stale'};throw e}
+}
+
 function clear(){
  consentEpoch++;
  for(const c of controllers){try{c.abort()}catch{}}
@@ -73,7 +111,7 @@ function clear(){
  flights.clear();
 }
 
-const api={translate,pieces,clear,async clearDevicePush(){try{const r=await navigator.serviceWorker?.getRegistration('/mail/push/');if(r?.scope.endsWith('/mail/push/'))await (await r.pushManager.getSubscription())?.unsubscribe()}catch{}},async register(request,provider,lang,token){return request('/mail/sync/register','POST',{provider,lang,...(token?{token}:{})})},
+const api={translate,translateApproved,detectLanguage,needsTranslation,pieces,clear,async clearDevicePush(){try{const r=await navigator.serviceWorker?.getRegistration('/mail/push/');if(r?.scope.endsWith('/mail/push/'))await (await r.pushManager.getSubscription())?.unsubscribe()}catch{}},async register(request,provider,lang,token){return request('/mail/sync/register','POST',{provider,lang,...(token?{token}:{})})},
  async enablePush(request,provider,lang){
   if(!('Notification' in root)||!navigator.serviceWorker)throw Error('unsupported');
   const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('permission_denied');
