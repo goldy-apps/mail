@@ -1,6 +1,5 @@
 /* Mail-only: translation + background settings.
- * v20261222-2150: Gemini remote translation strictly requires cloud translation consent
- * and aborts immediately when clear() / withdrawal is triggered. */
+ * Private mail translation is local browser Translator only; no cloud fallback. */
 (function(root){
 'use strict';
 const cache=new Map(), engines=new Map(), flights=new Map();
@@ -19,10 +18,9 @@ function source(s){
  return zhCount>enCount?'zh':'en';
 }
 
-async function translate(text,target,{scope,remote,allowRemote=false,aiUid,checkConsent}={}){
+async function translate(text,target,{scope}={}){
  if(!text||!scope||!['zh','en'].includes(target))return {text,translated:false};
  const src=source(text);if(src===target)return {text,translated:false};
- const consentOk=()=>allowRemote===true&&(typeof checkConsent!=='function'||checkConsent());
  const k=JSON.stringify([scope,target,text]);
  if(cache.has(k))return {text:cache.get(k),translated:true};
  if(flights.has(k))return flights.get(k);
@@ -44,44 +42,15 @@ async function translate(text,target,{scope,remote,allowRemote=false,aiUid,check
   const eligible=parts.filter(p=>!p.keep&&p.text.trim()&&/[A-Za-z\u3400-\u9fff]/.test(p.text));
   if(!eligible.length)return {text,translated:false};
 
-  // Remote calls (both Gemini BYOK and backend /mail/translate) require explicit cloud consent.
-  const canRemote=consentOk()&&myEpoch===consentEpoch&&!ctrl.signal.aborted;
-  const aiKeyUid=aiUid||'local';
-  const aiReady=canRemote&&Boolean(root.GoldyMailAI?.hasKey?.(aiKeyUid));
-  if(!engine&&!aiReady&&(!canRemote||!remote)){
-   const reason=!consentOk()?'consent_required':'no_service';
-   return {text,translated:false,unavailable:true,reason};
+  // Private text must never leave the device through an unknown translation/model provider.
+  if(!engine)return {text,translated:false,unavailable:true,reason:'private_translation_local_unavailable'};
+  if(myEpoch!==consentEpoch||ctrl.signal.aborted)return {text,translated:false,unavailable:true};
+  const values=[];
+  for(const p of eligible){
+   if(myEpoch!==consentEpoch||ctrl.signal.aborted)return {text,translated:false,unavailable:true};
+   values.push(await engine.translate(p.text));
   }
-
-  let values;
-  if(engine){
-   values=[];for(const p of eligible)values.push(await engine.translate(p.text));
-  } else if(aiReady){
-   if(eligible.length>120||text.length>20000)return {text,translated:false,unavailable:true,reason:'too_long'};
-   try{
-    values=await root.GoldyMailAI.translateTexts(eligible.map(p=>p.text),src,target,aiKeyUid,{
-     signal:ctrl.signal,
-     allowRemote:true,
-     checkConsent:()=>consentOk()&&myEpoch===consentEpoch
-    });
-   }catch(aiErr){
-    if(aiErr?.code==='consent_required'||aiErr?.code==='consent_withdrawn'||aiErr?.name==='AbortError')throw aiErr;
-    const canFallback=consentOk()&&myEpoch===consentEpoch&&!ctrl.signal.aborted;
-    if(!canFallback)return {text,translated:false,unavailable:true,reason:'consent_withdrawn'};
-    if(remote&&eligible.length<=100&&text.length<=16000){
-     values=await remote(eligible.map(p=>p.text),src,target);
-    }else{
-     return {text,translated:false,unavailable:true,reason:aiErr?.message||'ai_failed'};
-    }
-   }
-  } else {
-   if(!consentOk()||myEpoch!==consentEpoch||ctrl.signal.aborted)return {text,translated:false,unavailable:true,reason:'consent_withdrawn'};
-   if(eligible.length>100||text.length>16000)return {text,translated:false,unavailable:true,reason:'too_long'};
-   values=await remote(eligible.map(p=>p.text),src,target);
-  }
-  if(myEpoch!==consentEpoch||ctrl.signal.aborted||(!engine&&!consentOk())){
-   return {text,translated:false,unavailable:true};
-  }
+  if(myEpoch!==consentEpoch||ctrl.signal.aborted)return {text,translated:false,unavailable:true};
   if(!Array.isArray(values)||values.length!==eligible.length||values.some(v=>typeof v!=='string'||!v.trim()))throw Error('invalid_translation');
   eligible.forEach((p,i)=>{const prefix=p.text.match(/^\s*/)[0],suffix=p.text.match(/\s*$/)[0];p.text=prefix+values[i].trim()+suffix});
   const out=parts.map(p=>p.text).join('');
