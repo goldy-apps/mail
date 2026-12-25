@@ -548,13 +548,10 @@ body.mail-reading.gmd-active #app {
   border-collapse: collapse;
   font-size: 10px;
   line-height: 1.5;
-  display: block;
-  overflow-x: auto;
+  display: table;
 }
 #mailDetail.gmd-shell .gmd-body-zoom-wrap td,
 #mailDetail.gmd-shell .gmd-body-zoom-wrap th {
-  padding: 6px 8px;
-  border: 1px solid var(--gmd-border-soft);
   text-align: left;
 }
 #mailDetail.gmd-shell .gmd-body-zoom-wrap pre,
@@ -1096,9 +1093,9 @@ body.mail-reading.gmd-active #nav {
 .goldy-shared-folders .is-drop-target {outline:2px dashed var(--gmd-primary)}
 #mailDetail.gmd-shell .gmd-subject-text {font-size:15px!important}
 #mailDetail.gmd-shell .gmd-body-zoom-wrap,
-#mailDetail.gmd-shell .gmd-body-zoom-wrap :is(p,div,span,strong,b,em,i,ul,ol,li,table,td,th,pre,blockquote,h1,h2,h3,h4,h5,h6,.mail-detail-text,.mail-detail-html) {font-size:15px!important}
-#mailDetail.gmd-shell .gmd-body-zoom-wrap a,
-#mailDetail.gmd-shell .gmd-body-zoom-wrap a * {font-size:8px!important}
+#mailDetail.gmd-shell .gmd-body-zoom-wrap :is(.mail-detail-text,.mail-translated-body,.mail-detail-html) {font-size:calc(15px * var(--gmd-font-scale,1))}
+#mailDetail.gmd-shell .gmd-body-zoom-wrap .mail-detail-html :is(p,strong,b,ul,ol,li,table,pre,a),
+#mailDetail.gmd-shell .gmd-body-zoom-wrap a {font-size:inherit}
 html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
  position:fixed!important;bottom:0!important;z-index:1001!important;visibility:visible!important;
@@ -1215,3 +1212,31 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
 @media (min-width: 781px) {
  #mailDetail.gmd-shell {width:780px!important;max-width:780px!important;margin-inline:auto!important}
 }
+
+
+/* Responsive, safe original mail body: native table hierarchy and explicit
+   sender borders/alignments survive. No reader-generated cell grid. */
+#mailDetail.gmd-shell .gmd-body-zoom-wrap,
+#mailDetail.gmd-shell .gmd-body-card,
+#mailDetail.gmd-shell .mail-detail-html{min-width:0;max-width:100%}
+#mailDetail.gmd-shell .mail-detail-html{overflow-x:auto;overflow-wrap:anywhere;word-break:normal}
+#mailDetail.gmd-shell .mail-detail-html :is(div,p,span,center,blockquote,table,pre,img){min-width:0;max-width:100%!important}
+#mailDetail.gmd-shell .mail-detail-html :is(div,p,span,center,blockquote,h1,h2,h3,h4,h5,h6,li,td,th,a){min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:normal}
+#mailDetail.gmd-shell .mail-detail-html pre{white-space:pre-wrap!important;overflow-wrap:anywhere}
+#mailDetail.gmd-shell .mail-detail-html table{display:table!important;width:100%;max-width:100%!important;overflow:visible}
+#mailDetail.gmd-shell .mail-detail-html img{height:auto!important;max-width:100%!important}
+@media screen and (max-width:780px){
+ #mailDetail.gmd-shell .mail-detail-html table{table-layout:fixed;width:100%!important}
+ #mailDetail.gmd-shell .mail-detail-html :is(td,th){width:auto!important;max-width:100%!important}
+}
+/* Prevent reading under the existing fixed utility dock, not just at scroll
+   end. The JS tracks the real dock top; CSS is a safe first-paint fallback. */
+@media screen{
+ #mailDetail.gmd-shell .gmd-scroll-area{
+  bottom:var(--gmd-detail-bottom,calc(var(--goldy-nav-space,56px) + 56px))!important;
+  padding-bottom:12px!important;scroll-padding-bottom:12px
+ }
+}
+
+#mailDetail.gmd-shell .gmd-body-zoom-badge:not(.is-hidden){display:block;float:none;margin:0 0 4px auto}
+@media print{#mailDetail.gmd-shell .gmd-body-zoom-wrap{zoom:1!important;width:auto!important;max-width:100%!important;transform:none!important}}

@@ -84,6 +84,7 @@
   ];
 
   let bodyScale = 1;
+  let stopDetailLayout = () => {};
   let editMode = false;
   let toastTimer = null;
   let activeFolderId = 'all';
@@ -353,6 +354,7 @@
   }
 
   function clear() {
+    stopDetailLayout();
     try { root.GoldyMailVoice?.stop?.(); } catch {}
     editMode = false;
     bodyScale = 1;
@@ -416,6 +418,7 @@
   }
 
   function showLoading(area, msg, opts) {
+    stopDetailLayout();
     area.className = 'gmd-shell';
     const zh = !opts || opts.lang !== 'en';
     const top = el('div', undefined, 'gmd-top-bar');
@@ -435,6 +438,7 @@
   }
 
   function render(area, ctx) {
+    stopDetailLayout();
     const {
       m, full, bodies, bodyNode, contentText, profile, lang,
       messages, folders, getMeta, updateMeta, moveMail,
@@ -924,10 +928,20 @@
 
     function applyZoom(next) {
       bodyScale = Math.max(0.85, Math.min(2.5, Math.round(next * 100) / 100));
-      zoomWrap.style.zoom = '';
-      zoomWrap.style.transformOrigin = 'top left';
-      zoomWrap.style.transform = `scale(${bodyScale})`;
-      zoomWrap.style.width = bodyScale > 1 ? `${100 / bodyScale}%` : '100%';
+      // CSS zoom participates in layout; the old transform left a stale
+      // unscaled scroll height and could clip text past the bottom bar.
+      zoomWrap.style.transform = '';
+      zoomWrap.style.width = 'auto';
+      if (root.CSS?.supports?.('zoom','1')) {
+        zoomWrap.style.zoom = String(bodyScale);
+        zoomWrap.style.width = '100%';
+        zoomWrap.style.maxWidth = 'none';
+        zoomWrap.style.removeProperty('--gmd-font-scale');
+      } else {
+        zoomWrap.style.zoom = '';
+        zoomWrap.style.maxWidth = '100%';
+        zoomWrap.style.setProperty('--gmd-font-scale',String(bodyScale));
+      }
       zoomBadge.textContent = `${Math.round(bodyScale * 100)}%`;
       zoomBadge.classList.toggle('is-hidden', Math.abs(bodyScale - 1) < 0.02);
     }
@@ -1523,6 +1537,19 @@
     area.append(scrollArea, topBar, folderBar, utilBar, editBar, modalMask, toastEl);
     renderFolders();
     renderUtils();
+    const nav=document.getElementById('nav');
+    const fitDetail=()=>{
+      if(!area.isConnected||!utilBar.isConnected)return;
+      const bounds=area.getBoundingClientRect(),dock=utilBar.getBoundingClientRect();
+      const navTop=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect().top:bounds.bottom;
+      const top=Math.min(dock.height>0?dock.top:bounds.bottom,navTop);
+      scrollArea.style.setProperty('--gmd-detail-bottom',Math.max(0,Math.ceil(bounds.bottom-top))+'px');
+    };
+    const detailObserver=root.ResizeObserver?new root.ResizeObserver(fitDetail):null;
+    detailObserver?.observe(area);detailObserver?.observe(utilBar);if(nav)detailObserver?.observe(nav);
+    root.addEventListener('resize',fitDetail);root.visualViewport?.addEventListener('resize',fitDetail);
+    fitDetail();
+    stopDetailLayout=()=>{detailObserver?.disconnect();root.removeEventListener('resize',fitDetail);root.visualViewport?.removeEventListener('resize',fitDetail);stopDetailLayout=()=>{}};
     updateSwipeStatus();
     applyZoom(bodyScale);
     syncDetailContrast();

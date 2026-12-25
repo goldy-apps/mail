@@ -109,6 +109,15 @@
     }
     if(kept.length)out.setAttribute('style',kept.join(';'));
    }
+   // Preserve only bounded native table formatting. No sender classes, CSS
+   // selectors, events, scripts or resource loading are introduced.
+   if(['TD','TH'].includes(n.tagName)){
+    for(const name of ['colspan','rowspan']){const v=n.getAttribute(name);if(v&&/^[1-9][0-9]{0,2}$/.test(v)&&Number(v)<=100)out.setAttribute(name,v)}
+    const scope=n.getAttribute('scope');if(n.tagName==='TH'&&/^(row|col|rowgroup|colgroup)$/.test(scope||''))out.setAttribute('scope',scope)
+   }
+   if(n.tagName==='TABLE'){
+    for(const name of ['border','cellpadding','cellspacing']){const v=n.getAttribute(name);if(v&&/^(0|[1-9][0-9]?)$/.test(v)&&Number(v)<=32)out.setAttribute(name,v)}
+   }
    if(n.tagName==='FONT'){const fc=n.getAttribute('color');if(fc&&/^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgb\([^)]+\))$/i.test(fc.trim()))out.style.color=fc.trim();}
    if(['TD','TH','TABLE','DIV','P'].includes(n.tagName)){
     const bg=n.getAttribute('bgcolor');if(bg&&/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(bg.trim()))out.style.backgroundColor=bg.trim();
