@@ -436,10 +436,8 @@ function renderMailBody(full,content){
 let backgroundAttempt='',backgroundBusy=false;
 function mailExtrasProvider(){return mailProvider==='qq'?'qq':'gmail'}
 function extrasScope(){return mailOwner+'|'+profile+'|'+mailExtrasProvider()}
-function cloudConsent(){try{return !!mailOwner&&localStorage.getItem('goldy.mail.translation.consent.'+mailOwner)==='yes'}catch{return false}}
-function translateOptions(){return {scope:extrasScope(),allowRemote:cloudConsent(),remote:async(texts,source,target)=>{
- const r=await mailRequest('/mail/translate','POST',{texts,source,target,consent:true});return r.texts;
-}}}
+function localTranslationEnabled(){try{return !!mailOwner&&localStorage.getItem('goldy.mail.translation.localMode.'+mailOwner)==='yes'}catch{return false}}
+function translateOptions(){return {scope:extrasScope()}}
 async function registerBackground(){
  const key=extrasScope();if(!mailOwner||!profile||backgroundBusy||backgroundAttempt===key||!window.GoldyMailExtras)return;
  backgroundBusy=true;
@@ -483,10 +481,10 @@ function renderMailExtrasSettings(){
   push.disabled=true;try{await window.GoldyMailExtras.enablePush((...args)=>{if(owner!==mailOwner)throw Error('account_changed');return mailRequest(...args)},mailExtrasProvider(),lang);say('已登记新邮件通知，实际接收取决于后台任务和系统权限。','Notifications registered; delivery depends on background service and permissions.')}catch{say('通知暂不可用或未授权。','Notifications unavailable or not permitted.')}finally{push.disabled=false}
  });
  const stop=btn(zh?'关闭通知':'Disable notifications',async()=>{try{await mailRequest('/mail/sync/register','POST',{provider:mailExtrasProvider(),lang,clearToken:true});say('已关闭新邮件通知。','Notifications disabled.')}catch{say('未能关闭通知，请重试。','Unable to disable notifications.')}});
- const cloud=btn(cloudConsent()?(zh?'撤回云端翻译同意':'Withdraw cloud translation consent'):(zh?'允许云端翻译':'Allow cloud translation'),()=>{
+ const cloud=btn(localTranslationEnabled()?(zh?'关闭本地翻译':'Disable on-device translation'):(zh?'开启本地翻译':'Enable on-device translation'),()=>{
   if(owner!==mailOwner)return;
-  if(cloudConsent()){localStorage.removeItem('goldy.mail.translation.consent.'+owner);window.GoldyMailExtras.clear()}
-  else if(confirm(zh?'允许将需要翻译的邮件文字发送给已配置的云端翻译服务？原始邮件不会被修改。':'Allow email text requiring translation to be sent to the configured cloud translation service? Original mail is not modified.'))localStorage.setItem('goldy.mail.translation.consent.'+owner,'yes');
+  if(localTranslationEnabled()){localStorage.removeItem('goldy.mail.translation.localMode.'+owner);window.GoldyMailExtras.clear()}
+  else if(confirm(zh?'仅使用设备内置翻译，不上传邮件；不支持时保留原文。开启本地翻译？':'Use only on-device translation with no mail upload, retaining original text if unsupported. Enable?'))localStorage.setItem('goldy.mail.translation.localMode.'+owner,'yes');
   render();
  });
  panel.append(push,stop,cloud);
