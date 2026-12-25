@@ -1,0 +1,17 @@
+import {createPreferenceClient,mountNotificationSettings} from '/common-code/notifications/releases/20261225-1924/goldy-notification-settings.mjs';
+import {createDeviceClient} from '/common-code/notifications/releases/20261225-1924/goldy-notification-device.mjs';
+// Candidate only: exact notification backend origin is supplied by approved
+// release configuration; no fallback to Render or arbitrary URL input.
+const ROOT='/common-code/notifications/releases/20261225-1924/';
+const approvedOrigin="https://goldy-notifications-374148900270.asia-southeast1.run.app"; // SET ONLY AFTER AUTHORIZED NOTIFICATION BACKEND TEST
+const user=async()=>{const a=await window.GoldyAccount?.whenReady?.();return a?.ready&&a.user?.emailVerified?a.user:null};
+const lang=()=>document.documentElement.lang.startsWith('en')?'en':'zh';let live=new Set(),configured=false;
+async function request(path,token,method='GET',body){if(!approvedOrigin||!configured)return{status:503,error:'notification_not_live'};const r=await fetch(approvedOrigin+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});const d=await r.json();return{...d,status:r.status};}
+const transport={get:t=>request('/notifications/preferences',t),put:(t,b)=>request('/notifications/preferences',t,'PUT',b),config:(t,app)=>request('/notifications/config?app='+app,t),register:(t,b)=>request('/notifications/devices',t,'POST',b)};
+// Stable non-credential device instance identifier within this app/UID,
+// no use of browser keys or storage of auth token / push subscription in LS.
+const makeDeviceId=async(app,uid)=>{const k='goldy.notification.device.v1.'+app+'.'+uid;let id=localStorage.getItem(k);if(!id){id=crypto.randomUUID();localStorage.setItem(k,id)}return id};
+const device=createDeviceClient({app:'mail',getUser:user,transport,getRegistration:()=>navigator.serviceWorker.getRegistration('/mail/'),lang,deviceId:makeDeviceId});
+window.addEventListener('goldy:account-settled',()=>{live=new Set();void device.reconcile().then(()=>device.prepare()).then(cfg=>{live=new Set(cfg?.categories||[]);active?.render()}).catch(()=>{})});
+void device.reconcile().catch(()=>{});
+let active=null;window.GoldyMailNotificationAdapter={async open(){if(active)return;const d=document.createElement('dialog');d.style.cssText='max-width:min(580px,94vw);width:100%;max-height:86dvh;padding:12px;overflow:auto;border-radius:14px';const close=document.createElement('button');close.textContent=lang()==='en'?'Close':'关闭';close.onclick=()=>d.close();const host=document.createElement('div');d.append(close,host);document.body.append(d);const css=document.createElement('link');css.rel='stylesheet';css.href=ROOT+'goldy-notifications.css';document.head.append(css);if(approvedOrigin)configured=true;await device.reconcile();let ui;const client=createPreferenceClient({user,transport,onChange:()=>ui?.render()});ui=mountNotificationSettings(host,{client,app:'mail',brands:window.GoldyBrandRegistry,lang,deviceStatus:device.status,authorizeDevice:()=>device.enable(),categoryLive:id=>live.has(id)});active=ui;d.addEventListener('close',()=>{ui.destroy();css.remove();d.remove();active=null},{once:true});d.showModal();if(approvedOrigin){configured=true;try{const u=await user();if(u){const config=await device.prepare();live=new Set(config?.ready===true&&Array.isArray(config.categories)?config.categories:[]);void ui.render()}}catch{}}}};

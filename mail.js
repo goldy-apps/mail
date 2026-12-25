@@ -339,7 +339,6 @@ function renderAttachments(){
 // The mailbox itself must always remain reachable.  Binding is an optional page,
 // not a gate in front of the existing mailbox home.
 let listTranslation=false;let bindingView=false,manualBindingView=false; 
-const notifiedIds=new Set();
 function syncAppBadge(){
  try{
   const unreadCount=messages.filter(m=>{
@@ -352,25 +351,10 @@ function syncAppBadge(){
   }
  }catch{}
 }
-function notifyNewUnread(){
- try{
-  if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const fresh=messages.filter(m=>{
-   const labels=m.labelIds||[], x=meta(m), trash=labels.includes('TRASH')||Boolean(x.localTrash);
-   return !trash&&!notifiedIds.has(m.id)&&((labels.includes('UNREAD')||m.unread===true||m.read===false)&&!x.localRead);
-  });
-  for(const m of fresh)notifiedIds.add(m.id);
-  if(!fresh.length||notifiedIds.size===fresh.length)return; // skip initial baseline load
-  const top=fresh[0];
-  const title=lang==='zh'?`新邮件（${fresh.length} 封）`:`${fresh.length} New Email(s)`;
-  const body=`${top.from?top.from+'：':''}${top.subject||'(无主题)'}`;
-  if(navigator.serviceWorker?.ready){
-   void navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:'goldy-mail-new',icon:'goldy-mail-brand-20261220-0036-192.png'})).catch(()=>{});
-  }else{
-   new Notification(title,{body,tag:'goldy-mail-new',icon:'goldy-mail-brand-20261220-0036-192.png'});
-  }
- }catch{}
-}
+// The trusted shared transport is the sole system-notification sender.
+// The foreground reader may update unread counts but must never create a
+// second lock-screen banner or reveal mailbox sender/subject.
+function notifyNewUnread(){}
 
 let composeActive=false;
 // Read only provider metadata and already-cached full messages; no attachment download or extra API call.
@@ -1106,10 +1090,8 @@ function renderMailExtrasSettings(){
  const panel=$('mailExtrasSettings');if(!panel)return;panel.replaceChildren();
  if(!token||!profile||!mailOwner)return;
  const zh=lang==='zh',owner=mailOwner;
- const push=btn(zh?'开启新邮件通知':'Enable new mail notifications',async()=>{
-  push.disabled=true;try{await window.GoldyMailExtras.enablePush((...args)=>{if(owner!==mailOwner)throw Error('account_changed');return mailRequest(...args)},mailExtrasProvider(),lang);say('已登记新邮件通知，实际接收取决于后台任务和系统权限。','Notifications registered; delivery depends on background service and permissions.')}catch{say('通知暂不可用或未授权。','Notifications unavailable or not permitted.')}finally{push.disabled=false}
- });
- const stop=btn(zh?'关闭通知':'Disable notifications',async()=>{try{await mailRequest('/mail/sync/register','POST',{provider:mailExtrasProvider(),lang,clearToken:true});say('已关闭新邮件通知。','Notifications disabled.')}catch{say('未能关闭通知，请重试。','Unable to disable notifications.')}});
+ // Shared category preferences replace the old per-mail FCM placeholder.
+ const push=btn(zh?'通知类别':'Notification categories',()=>{if(owner!==mailOwner)return;if(window.GoldyMailNotificationAdapter?.open)window.GoldyMailNotificationAdapter.open();else say('通知功能尚未接通。','Notifications are not connected yet.');});
  const cloudWrap=el('div',undefined,'mail-cloud-consent-row');
  const cloud=btn(localTranslationEnabled()?(zh?'本地翻译：已开启':'On-device Translate: ON'):(zh?'本地翻译：已关闭':'On-device Translate: OFF'),()=>{
   if(owner!==mailOwner)return;
@@ -1121,7 +1103,7 @@ function renderMailExtrasSettings(){
   :'Privacy: only on-device translation is used when supported. Mail is never sent to Gemini or an unverified cloud service; otherwise the original is retained.',
   'mail-inline-consent-note');
  cloudWrap.append(cloud,cloudNote);
- panel.append(push,stop,cloudWrap);
+ panel.append(push,cloudWrap);
  const cacheCard=el('div',undefined,'mail-cache-card');
  cacheCard.append(el('strong',zh?'本地缓存与 Google Drive 备份':'Local Cache & Google Drive Backup'));
  const statLine=el('small',zh?'正在统计本地缓存…':'Checking local cache…');
