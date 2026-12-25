@@ -1226,8 +1226,12 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
 #mailDetail.gmd-shell .mail-detail-html table{display:table!important;width:100%;max-width:100%!important;overflow:visible}
 #mailDetail.gmd-shell .mail-detail-html img{height:auto!important;max-width:100%!important}
 @media screen and (max-width:780px){
- #mailDetail.gmd-shell .mail-detail-html table{table-layout:fixed;width:100%!important}
+ #mailDetail.gmd-shell .mail-detail-html table{table-layout:fixed;width:100%}
  #mailDetail.gmd-shell .mail-detail-html :is(td,th){width:auto!important;max-width:100%!important}
+ /* Empty side gutters are layout spacing, never equal-width data columns.
+    Do not apply this to content-bearing cells or genuine tables. */
+ #mailDetail.gmd-shell .mail-detail-html table[data-mail-spacer-layout] > colgroup > col:is(:first-child,:last-child){width:5%}
+ #mailDetail.gmd-shell .mail-detail-html td[data-mail-spacer]{width:5%!important;padding-inline:0!important}
 }
 /* Prevent reading under the existing fixed utility dock, not just at scroll
    end. The JS tracks the real dock top; CSS is a safe first-paint fallback. */
@@ -1240,3 +1244,6 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
 
 #mailDetail.gmd-shell .gmd-body-zoom-badge:not(.is-hidden){display:block;float:none;margin:0 0 4px auto}
 @media print{#mailDetail.gmd-shell .gmd-body-zoom-wrap{zoom:1!important;width:auto!important;max-width:100%!important;transform:none!important}}
+
+/* Honor the sender's explicit centered table after preserving its smaller width. */
+#mailDetail.gmd-shell .mail-detail-html table[data-mail-align-center]{margin-inline:auto}

@@ -115,18 +115,39 @@
     for(const name of ['colspan','rowspan']){const v=n.getAttribute(name);if(v&&/^[1-9][0-9]{0,2}$/.test(v)&&Number(v)<=100)out.setAttribute(name,v)}
     const scope=n.getAttribute('scope');if(n.tagName==='TH'&&/^(row|col|rowgroup|colgroup)$/.test(scope||''))out.setAttribute('scope',scope)
    }
+   if(['TABLE','TD','TH'].includes(n.tagName)&&!out.style.width){
+    const rawWidth=String(n.getAttribute('width')||'').trim();
+    if(/^(?:[0-9]{1,4}(?:px)?|[0-9]{1,3}%)$/.test(rawWidth)&&parseInt(rawWidth,10)<=(rawWidth.endsWith('%')?100:4096))out.style.width=rawWidth.endsWith('%')||rawWidth.endsWith('px')?rawWidth:rawWidth+'px';
+   }
    if(n.tagName==='TABLE'){
     for(const name of ['border','cellpadding','cellspacing']){const v=n.getAttribute(name);if(v&&/^(0|[1-9][0-9]?)$/.test(v)&&Number(v)<=32)out.setAttribute(name,v)}
    }
    if(n.tagName==='FONT'){const fc=n.getAttribute('color');if(fc&&/^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgb\([^)]+\))$/i.test(fc.trim()))out.style.color=fc.trim();}
    if(['TD','TH','TABLE','DIV','P'].includes(n.tagName)){
     const bg=n.getAttribute('bgcolor');if(bg&&/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(bg.trim()))out.style.backgroundColor=bg.trim();
-    const al=n.getAttribute('align');if(al&&/^(left|center|right|justify)$/i.test(al.trim()))out.style.textAlign=al.trim();
+    const al=n.getAttribute('align');if(al&&/^(left|center|right|justify)$/i.test(al.trim()))out.style.textAlign=al.trim();if(n.tagName==='TABLE'&&al?.trim().toLowerCase()==='center')out.dataset.mailAlignCenter='1';
    }
    if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href'));if(['http:','https:','mailto:'].includes(u.protocol)&&!u.username&&!u.password){out.href=u.href;out.target='_blank';out.rel='noopener noreferrer'}}catch{}}
    copy(n,out,depth+1);dest.append(out)
   }}
   copy(tpl.content,safe);
+  // Precisely recognize the common three-column email presentation wrapper:
+  // genuinely empty outer spacer cells surrounding a real nested body. A
+  // header, real grid, nonempty gutter, span, or different shape is untouched.
+  const emptyCell=c=>!String(c.textContent||'').trim()&&!c.querySelector('img,a,table,hr,pre');
+  const visibleBorder=e=>{
+   if(Number(e.getAttribute('border'))>0)return true;
+   return ['Top','Right','Bottom','Left'].some(side=>{const t=e.style['border'+side+'Style'],w=e.style['border'+side+'Width'];return !!t&&!['none','hidden'].includes(t)&&w!=='0px'&&w!=='0'});
+  };
+  for(const table of safe.querySelectorAll('table')){
+   const rows=[...table.rows];if(!rows.length||rows.length>32||visibleBorder(table))continue;
+   const shapes=rows.map(r=>[...r.cells]);
+   if(!shapes.every(cs=>cs.length===3&&cs.every(c=>c.tagName==='TD'&&c.colSpan===1&&c.rowSpan===1&&!visibleBorder(c))&&emptyCell(cs[0])&&emptyCell(cs[2])&&!emptyCell(cs[1])&&cs[1].querySelector('table,div,p,h1,h2,h3,img')))continue;
+   table.dataset.mailSpacerLayout='1';
+   for(const [left,center,right] of shapes){left.dataset.mailSpacer='1';right.dataset.mailSpacer='1';center.dataset.mailPrimary='1'}
+   // Sanitizer-created hint only, not copied untrusted class/data attrs.
+   const cols=node('colgroup');for(let i=0;i<3;i++)cols.append(node('col'));table.prepend(cols);
+  }
   if(!safe.textContent.trim()&&!safe.querySelector('img,[data-mail-remote-image]')&&full.text)return linkText(node('pre','mail-detail-text'),full.text);
   return safe;
  }
