@@ -202,6 +202,7 @@ function collectMailAttachments(){
  }
  return out;
 }
+function openMailNotificationSettings(){if(window.GoldyMailNotificationAdapter?.open)void window.GoldyMailNotificationAdapter.open().catch(()=>say('通知暂不可用或未授权。','Notifications unavailable or not permitted.'));else say('通知功能尚未接通。','Notifications are not connected yet.');}
 function sharedBarHandlers(ctx={}){
  return {
   lang,
@@ -222,7 +223,7 @@ function sharedBarHandlers(ctx={}){
    else if(id==='cloud'){ctx.onLeave?.();filter='attachments';fmSource='drive';render();}
    else if(id==='save'){localCache.requestPersist?.();say('已请求本地持久化保存。','Persistence requested.');}
    else if(id==='format'){window.GoldyMailDetailUI?.syncTheme?.();say('请点右上角调色板调整主题与格式。','Use the palette icon at top to adjust theme.');}
-   else if(id==='remind'){window.GoldyMailExtras?.enablePush?.((...a)=>mailRequest(...a),mailExtrasProvider(),lang).then(()=>say('已开启新邮件通知。','Notifications enabled.')).catch(()=>say('通知暂不可用或未授权。','Notifications unavailable.'));}
+   else if(id==='remind'){openMailNotificationSettings();}
    else if(id==='print'){window.print?.();}
    else if(id==='note'){compose({});}
    else if(id==='delete'){ctx.onLeave?.();filter='trash';render();}
@@ -321,7 +322,7 @@ function renderAttachments(){
  bot.append(
   btn(L('上传文件','Upload'),()=>pickInput.click(),'gfm-bot-chip'),
   btn(localTranslationEnabled()?L('本地翻译: 开','Local Trans: ON'):L('本地翻译: 关','Local Trans: OFF'),()=>{setLocalTranslationEnabled(!localTranslationEnabled());renderAttachments();},'gfm-bot-chip'+(localTranslationEnabled()?' is-on':'')),
-  btn(L('新邮件通知','Notifications'),async()=>{try{if(!window.GoldyMailExtras?.enablePush)throw Error('unsupported');await window.GoldyMailExtras.enablePush((...args)=>mailRequest(...args),mailExtrasProvider(),lang);say('已开启新邮件通知。','Notifications enabled.');}catch{say('通知暂不可用或未授权。','Notifications unavailable.');}},'gfm-bot-chip'),
+  btn(L('通知类别','Notification categories'),openMailNotificationSettings,'gfm-bot-chip'),
   btn(L('防清理','Keep Local'),async()=>{const ok=await localCache.requestPersist?.();say(ok?'已申请浏览器持久化保存。':'浏览器暂未授予持久化权限。','Persistence updated.');},'gfm-bot-chip'),
   btn(L('操作教学','Guide'),()=>{if(typeof showMailGuide==='function')showMailGuide();},'gfm-bot-chip'),
   btn(L('清空记录','Clear Local'),()=>{if(confirm(L('清空本地附件记录？','Clear local attachment records?'))){state.attachments=(state.attachments||[]).filter(x=>!x.ownerScope||x.ownerScope!==currentScope());persist();renderAttachments();}},'gfm-bot-chip is-danger')
@@ -1091,7 +1092,7 @@ function renderMailExtrasSettings(){
  if(!token||!profile||!mailOwner)return;
  const zh=lang==='zh',owner=mailOwner;
  // Shared category preferences replace the old per-mail FCM placeholder.
- const push=btn(zh?'通知类别':'Notification categories',()=>{if(owner!==mailOwner)return;if(window.GoldyMailNotificationAdapter?.open)window.GoldyMailNotificationAdapter.open();else say('通知功能尚未接通。','Notifications are not connected yet.');});
+ const push=btn(zh?'通知类别':'Notification categories',()=>{if(owner!==mailOwner)return;openMailNotificationSettings();});
  const cloudWrap=el('div',undefined,'mail-cloud-consent-row');
  const cloud=btn(localTranslationEnabled()?(zh?'本地翻译：已开启':'On-device Translate: ON'):(zh?'本地翻译：已关闭':'On-device Translate: OFF'),()=>{
   if(owner!==mailOwner)return;
