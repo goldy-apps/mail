@@ -1,7 +1,7 @@
 /* GoldyAi Mail — BYOK Google Gemini Chat Assistant (v20261223-0610)
  * Users paste their own Google AI Studio Gemini API Key.
  * Keys & chat history are stored ONLY on this device (scoped by Goldy Account UID).
- * Translation calls strictly respect cloud-translation consent. */
+ * Privacy guard: mailbox/cloud data stays on-device; Gemini receives only individually confirmed generic current input. */
 (function (root) {
  'use strict';
  const KEY_PREFIX = 'goldy.mail.ai.cfg.';
@@ -65,7 +65,7 @@
   try { localStorage.setItem(chatKey(uid), JSON.stringify(list.slice(-40))); } catch {}
  }
 
- async function callGemini({ uid, prompt, contents, modelOverride, signal, checkConsent }) {
+ async function callGemini({ uid, prompt, modelOverride, signal, checkConsent }) {
   const cfg = loadCfg(uid);
   if (!cfg.apiKey) throw Error('missing_key');
   if (typeof checkConsent === 'function' && !checkConsent()) {
@@ -83,9 +83,7 @@
   }
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
-   const payloadContents = Array.isArray(contents) && contents.length
-    ? contents
-    : [{ role: 'user', parts: [{ text: String(prompt || '').slice(0, 24000) }] }];
+   const payloadContents = [{ role: 'user', parts: [{ text: String(prompt || '').slice(0, 12000) }] }];
    const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -114,27 +112,40 @@
   }
  }
 
- async function translateTexts(items, src, target, uid, opts = {}) {
-  const { signal, checkConsent, allowRemote } = opts;
-  if (allowRemote !== true || (typeof checkConsent === 'function' && !checkConsent())) {
-   throw Object.assign(Error('consent_required'), { code: 'consent_required' });
+ // This API accepts private translation input from older consumers; fail closed regardless of saved Key or consent.
+ async function translateTexts() {
+  throw Object.assign(Error('private_translation_blocked'), { code: 'private_translation_blocked' });
+ }
+
+ // Local keyword classification is a guard, not a claim of reliable detection of arbitrary private text.
+ const looksMailIntent = text => /邮件|邮箱|收件箱|发件人|附件|归纳|回信|总结|分类|搜索|查找|\b(?:inbox|e-?mails?|mailbox|sender|subject|snippet|attachment|forwarded|summari[sz]e|digest|search|categorize|reply)\b/i.test(text);
+ function looksPrivate(text, messages) {
+  const q=String(text).toLowerCase().replace(/\s+/g,' ').trim();
+  if(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|https?:\/\/|(?:^|\n)\s*(?:from|to|subject|sent|date|发件人|收件人|主题|日期)\s*[:：]|(?:password|api\s*key|access token|private key|密码|验证码|令牌)\s*[:：]|\b(?:\d[ -]?){8,}\b/i.test(text))return true;
+  return (messages||[]).some(m=>[m?.subject,m?.from,m?.snippet].some(v=>{
+   const t=String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+   if(t.length<6)return false;
+   if(q.includes(t)||t.includes(q)&&q.length>=8)return true;
+   const words=t.split(' ');for(let i=0;i+4<words.length;i++){if(q.includes(words.slice(i,i+5).join(' ')))return true}
+   return false;
+  }));
+ }
+ function localMailResult(text, messages, zh, shortcutId) {
+  const all=Array.isArray(messages)?messages:[];
+  const L=(z,e)=>zh?z:e;
+  if(shortcutId==='reply'||/帮写回复|回信|\b(?:draft|write)\s+(?:a\s+)?reply\b/i.test(text)){
+   return L('本地通用回复草稿（请按实际邮件自行补充；未自动发送）：\n您好，\n感谢您的邮件。我已收到相关信息，将尽快核实并回复。\n此致','Local generic reply draft (please fill in the actual details; not sent):\nHello,\nThank you for your email. I have received it and will review the details and respond as soon as possible.\nKind regards');
   }
-  const cfg = loadCfg(uid);
-  if (!cfg.apiKey) throw Error('missing_key');
-  const targetName = target === 'zh' ? 'Simplified Chinese' : 'English';
-  const prompt = [
-   `Translate the following JSON array of strings from ${src === 'zh' ? 'Chinese' : 'English'} into ${targetName}.`,
-   'Preserve exact array length and order. Return ONLY a valid JSON array of translated strings, with no markdown fences or extra commentary.',
-   JSON.stringify(items)
-  ].join('\n');
-  const out = await callGemini({ uid, prompt, signal, checkConsent });
-  const cleaned = String(out || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-  const sIdx = cleaned.indexOf('[');
-  const eIdx = cleaned.lastIndexOf(']');
-  const jsonText = (sIdx !== -1 && eIdx > sIdx) ? cleaned.slice(sIdx, eIdx + 1) : cleaned;
-  const parsed = JSON.parse(jsonText);
-  if (!Array.isArray(parsed) || parsed.length !== items.length) throw Error('invalid_translation');
-  return parsed.map(v => String(v));
+  if(shortcutId==='organize'||/分类|organi[sz]e|categorize/i.test(text)){
+   const counts=new Map();for(const m of all){const value=String(m?.from||L('未知发件人','Unknown sender'));counts.set(value,(counts.get(value)||0)+1)}
+   const groups=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,6);
+   return L('本地缓存发件人分组建议（不会自动移动邮件）：','Local cached sender groups (no messages moved):')+'\n'+(groups.map(([k,n])=>k+' — '+n).join('\n')||L('暂无缓存邮件。','No cached mail.'));
+  }
+  const query=String(text).match(/(?:搜索|查找|search(?:\s+for)?)\s*[:：]?\s*(.+)/i)?.[1]?.trim();
+  const filtered=query?all.filter(m=>[m?.subject,m?.from,m?.snippet].some(x=>String(x||'').toLowerCase().includes(query.toLowerCase()))):all;
+  const sample=filtered.slice(0,query?20:5);
+  const rows=sample.map((m,i)=>[i+1+'. '+String(m?.subject||L('无主题','No subject')),L('发件人：','From: ')+String(m?.from||''),String(m?.snippet||'').slice(0,160)].filter(Boolean).join('\n'));
+  return L(query?'本地缓存搜索结果（':'本地缓存邮件摘录（',query?'Local cached search results (':'Local cached mail excerpts (')+filtered.length+L(' 封；不是云端AI总结，不会上传）：',' messages; not a cloud AI summary; nothing uploaded):')+'\n'+(rows.join('\n\n')||L('未找到缓存邮件。','No matching cached messages.'));
  }
 
  function hasKey(uid) {
@@ -198,12 +209,12 @@
   modelInput.className = 'mail-ai-model-input';
 
   const consentWrap = el('div', zh
-   ? '授权与费用说明（保存即授权）：保存 Key 后，你主动提交的邮件摘要/问题将直接从本机浏览器发送至 Google Gemini API 处理；Google AI Studio 提供免费额度，超出配额或绑定付费项目可能由 Google 收取 API 费用。Key 仅存本机（按账号隔离），清除后立即停止调用。'
-   : 'Authorization & billing (saving authorizes): Prompts/mail snippets you submit are sent directly from this browser to Google Gemini API. Google AI Studio offers a free tier; exceeding quotas or using a billed project may incur charges from Google. Your key stays local per account.', 'mail-ai-consent-box');
+   ? '隐私与费用：Key 仅存本机，不授权传输邮件或云盘内容。通用对话仅发送你本次明确确认的公开、非个人、非保密文字至 Google Gemini；免费服务可能用于模型改进及人工审核，不得输入私人资料。Google 可能按现有项目计费，应用不升级付费服务。仅限年满18岁、符合 Gemini 条款的专业/商业用途及获支持地区；本应用无法核实付费资格，欧洲经济区、英国、瑞士不使用远端通用对话。'
+   : 'Privacy & billing: Your key stays on-device and does not authorize sharing mail or cloud files. Generic chat sends only the current public, non-personal, non-confidential text you expressly confirm to Google Gemini. Free services may use it for model improvement and human review. Do not enter private data. Google may charge under your existing project; the app does not upgrade services. Only for adults 18+, eligible professional/business use and supported regions under Gemini terms. As paid eligibility cannot be verified here, do not use remote generic chat in the EEA, UK or Switzerland.', 'mail-ai-consent-box');
 
   const keyStatus = el('small', cfg.apiKey
    ? (zh ? '已保存本地 Key，已开启对话窗口。' : 'Key saved locally. Ready to chat.')
-   : (zh ? '粘贴免费 API Key 保存即可授权并进入对话窗口。' : 'Paste your free API Key and save to start chatting.'), 'mail-ai-status');
+   : (zh ? '保存 Key 后可逐次确认通用对话；本地邮箱工具不需要 Key。' : 'Save a key for individually confirmed generic chat; local mail tools need no key.'), 'mail-ai-status');
 
   const saveBtn = btn(zh ? '保存并开始对话' : 'Save & Chat', () => {
    const nextKey = keyInput.value.trim();
@@ -240,15 +251,13 @@
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 
-  keyCard.append(row, el('label', zh ? '模型名称（默认 gemini-2.5-flash）' : 'Model name'), modelInput, consentWrap, actRow, keyStatus, link);
+  const terms=el('a',zh?'Gemini API 使用条款 ↗':'Gemini API terms ↗','mail-ai-link');
+  terms.href='https://ai.google.dev/gemini-api/terms';terms.target='_blank';terms.rel='noopener noreferrer';
+  keyCard.append(row, el('label' , zh ? '模型名称（默认 gemini-2.5-flash）' : 'Model name'), modelInput, consentWrap, actRow, keyStatus, link, terms);
 
   // --- Chat Messages Area ---
   const feed = el('div', undefined, 'mail-ai-chat-feed');
 
-  function mailDigestContext() {
-   const sample = messages.slice(0, 20).map((m, i) => `${i + 1}. 主题：${m.subject || '(无主题)'} | 发件人：${m.from || ''} | 摘要：${(m.snippet || '').slice(0, 120)}`);
-   return sample.length ? sample.join('\n') : (zh ? '（当前列表暂无缓存邮件）' : '(No cached messages yet)');
-  }
 
   function appendBubble(msg, idx) {
    const isUser = msg.role === 'user';
@@ -280,7 +289,7 @@
     const empty = el('div', undefined, 'mail-ai-chat-welcome');
     empty.append(
      el('strong', zh ? '你好，我是 GoldyAi 助手' : 'Hi, I am GoldyAi Assistant'),
-     el('small', zh ? '直接输入问题，或点下方快捷指令一键处理你的邮件。' : 'Ask anything below, or tap a shortcut chip for your inbox.')
+     el('small', zh ? '邮件快捷指令仅在本机处理；通用对话仅限公开、非敏感问题，每次发送前确认。' : 'Mail shortcuts run locally. Generic chat is for public, non-sensitive questions only; confirm each send.')
     );
     feed.append(empty);
    } else {
@@ -311,9 +320,21 @@
   const sendBtn = btn(zh ? '发送' : 'Send', () => void sendChat(inputBox.value), 'mail-ai-send-btn');
   inputRow.append(inputBox, sendBtn);
 
-  async function sendChat(rawText, includeInboxContext = false) {
+  async function sendChat(rawText, includeInboxContext = false, shortcutId = '') {
    const text = String(rawText || '').trim();
    if (!text || sending) return;
+   const localOnly=includeInboxContext||looksMailIntent(text);
+   // Keep the mailbox route on-device, even with no API key or offline.
+   if(localOnly){
+    inputBox.value='';inputBox.style.height='38px';
+    history.push({role:'user',text},{role:'model',text:localMailResult(text,messages,zh,shortcutId)});
+    saveChat(uid,history);drawMessages();return;
+   }
+   // Detect obvious private markers or a match to cached mail; detection is intentionally not represented as exhaustive.
+   if(looksPrivate(text,messages)){
+    history.push({role:'user',text},{role:'model',text:zh?'隐私保护：检测到可能的邮件或个人资料，未发送。请使用本地邮箱工具。':'Privacy protection: possible mail or personal data detected; nothing sent. Use local mail tools.'});
+    saveChat(uid,history);drawMessages();return;
+   }
    if (!loadCfg(uid).apiKey) {
     showKeyPanel = true;
     keyCard.hidden = false;
@@ -321,6 +342,11 @@
     keyStatus.textContent = zh ? '请先粘贴并保存你的 Google Gemini API Key。' : 'Please save your Gemini API Key first.';
     return;
    }
+   // Do not reuse an earlier consent or infer paid/no-training status from a key.
+   // A confirmation is for this current prompt only, never mailbox context or stored history.
+   if(!window.confirm(zh
+    ?'请确认：我年满18岁，位于 Gemini 获支持地区（不在欧洲经济区、英国或瑞士），按 Gemini 条款用于专业/商业用途；本次文字完全公开、非个人、非保密，不含邮件、云盘或其他私人资料。仅本次文字会发送给 Google Gemini，免费服务可能用于模型改进及人工审核。任一条件不符请取消；取消不发送。'
+    :'Confirm: I am 18+, in a Gemini-supported region outside the EEA, UK and Switzerland, and using this for eligible professional/business purposes under Gemini terms. This current text is public, non-personal and non-confidential, and contains no mail, cloud files or other private data. Only this text is sent to Google Gemini; free services may use it for model improvement and human review. Cancel if any condition is not met; cancel sends nothing.'))return;
    sending = true;
    sendBtn.disabled = true;
    inputBox.value = '';
@@ -333,20 +359,11 @@
    const pendingWrap = appendBubble({ role: 'model', text: zh ? '正在思考…' : 'Thinking…', pending: true });
    feed.scrollTop = feed.scrollHeight;
 
-   // Build conversation contents for Gemini (attach recent inbox context when triggered via shortcut or first turn)
-   const recent = history.slice(-12);
-   const contents = recent.map((m, i) => {
-    let t = m.text;
-    if (i === recent.length - 1 && m.role === 'user' && (includeInboxContext || /邮件|inbox|mail|总结|归纳|回复|分类/i.test(t))) {
-     t = `${t}\n\n---\n当前邮箱近期邮件：\n${mailDigestContext()}`;
-    }
-    return { role: m.role === 'user' ? 'user' : 'model', parts: [{ text: t.slice(0, 12000) }] };
-   });
-
+   // Intentionally omit all stored history, including old/local mailbox extracts and model outputs.
    const reqEpoch = activeEpoch;
    const reqUid = nextUid;
    try {
-    const reply = await callGemini({ uid, contents });
+    const reply = await callGemini({ uid, prompt:text, checkConsent:()=>reqEpoch===activeEpoch&&reqUid===activeUid });
     if (reqEpoch !== activeEpoch || reqUid !== activeUid) return;
     history.push({ role: 'model', text: reply });
     saveChat(uid, history);
@@ -362,7 +379,7 @@
   }
 
   for (const p of cfg.customPrompts) {
-   chipRow.append(btn(zh ? p.zh : p.en, () => void sendChat(p.prompt, true), 'mail-ai-chip'));
+   chipRow.append(btn(zh ? p.zh : p.en, () => void sendChat(p.prompt, true, p.id), 'mail-ai-chip'));
   }
   chipRow.append(btn(zh ? '＋ 自定义' : '＋ Custom', () => {
    const txt = window.prompt(zh ? '输入快捷指令内容：' : 'Enter shortcut prompt:');
@@ -385,7 +402,7 @@
   drawMessages();
  }
 
- const api = { hasKey, loadCfg, saveCfg, callGemini, translateTexts, abortAll, render };
+ const api = { hasKey, loadCfg, saveCfg, translateTexts, abortAll, render };
  root.GoldyMailAI = api;
  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

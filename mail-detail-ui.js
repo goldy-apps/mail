@@ -989,14 +989,14 @@
         ['translated', L('译文', 'Translation')],
         ['both', L('双语', 'Bilingual')]
       ];
-      if (typeof ctx.isCloudConsent === 'function' && typeof ctx.setCloudConsent === 'function') {
-        const on = ctx.isCloudConsent();
-        const cBtn = el('button', on ? L('云翻译: 开', 'Cloud: ON') : L('云翻译: 关', 'Cloud: OFF'), 'gmd-cloud-trans-pill' + (on ? ' is-on' : ''));
+      if (typeof ctx.isLocalTranslationEnabled === 'function' && typeof ctx.setLocalTranslationEnabled === 'function') {
+        const on = ctx.isLocalTranslationEnabled();
+        const cBtn = el('button', on ? L('本地翻译: 开', 'Local: ON') : L('本地翻译: 关', 'Local: OFF'), 'gmd-cloud-trans-pill' + (on ? ' is-on' : ''));
         cBtn.type = 'button';
         cBtn.onclick = () => {
-          const nextOn = !ctx.isCloudConsent();
-          ctx.setCloudConsent(nextOn);
-          toast(nextOn ? L('已开启云翻译', 'Cloud translation ON') : L('已关闭云翻译', 'Cloud translation OFF'));
+          const nextOn = !ctx.isLocalTranslationEnabled();
+          ctx.setLocalTranslationEnabled(nextOn);
+          toast(nextOn ? L('已开启本地翻译', 'On-device translation ON') : L('已关闭本地翻译', 'On-device translation OFF'));
           renderTransChips();
           if (nextOn && !transState.translated) void runTranslation(true);
         };
@@ -1024,12 +1024,6 @@
         return;
       }
       if (!root.GoldyMailExtras || transState.loading) return;
-      if (switchToTranslated && typeof ctx.isCloudConsent === 'function' && !ctx.isCloudConsent()) {
-        if (typeof ctx.setCloudConsent === 'function') {
-          ctx.setCloudConsent(true);
-          toast(L('已开启云翻译', 'Cloud translation enabled'));
-        }
-      }
       transState.loading = true;
       try {
         const opts = translateOptions();
@@ -1056,19 +1050,16 @@
         } else if (tRes.unavailable || bRes.unavailable) {
           transState.unavailable = true;
           const rsn = bRes.reason || tRes.reason || '';
-          const msgZh = rsn === 'consent_required'
-            ? '请先开启云翻译开关'
-            : rsn === 'no_service'
-              ? '未配置翻译服务，请先在 AI 页填写 Gemini Key'
-              : rsn === 'too_long'
-                ? '邮件过长，暂不支持单次翻译'
-                : '当前翻译服务暂不可用' + (rsn ? '（' + rsn + '）' : '');
-          if (switchToTranslated) toast(L(msgZh, 'Translation unavailable: ' + (rsn || 'service')));
+          const msgZh = rsn === 'private_translation_local_unavailable'
+            ? '设备不支持本地翻译；为保护隐私，不上传邮件，已保留原文。'
+            : '本地翻译暂不可用，已保留原文。';
+          if (switchToTranslated) toast(L(msgZh, rsn==='private_translation_local_unavailable'?'On-device translation unavailable; cloud transfer blocked, original retained.':'Local translation unavailable; original retained.'));
+
         } else if (switchToTranslated) {
           toast(L('当前邮件无需翻译', 'No translation needed'));
         }
       } catch (err) {
-        if (switchToTranslated) toast(L('翻译失败：' + (err?.message || '请检查网络或 API Key'), 'Translation failed: ' + (err?.message || 'check key')));
+        if (switchToTranslated) toast(L('翻译失败：' + (err?.message || '本地翻译不可用'), 'Translation failed: ' + (err?.message || 'on-device translation unavailable')));
       } finally {
         transState.loading = false;
       }
