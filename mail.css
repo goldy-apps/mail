@@ -2188,3 +2188,36 @@ body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > #nav > button
 .mail-trash-undo{background:#29251e;color:#fff;border:0;max-width:calc(100vw - 24px);padding:2px 12px;white-space:nowrap;box-shadow:0 2px 9px #0003}
 .mail-trash-undo button.flat{color:#fff!important;background:transparent!important;border:0;font-weight:700;text-decoration:underline;min-height:44px;padding:7px 12px}
 @media(prefers-reduced-motion:reduce){#app .mail-row-wrap .mail-row{transition:none}}
+
+/* Unified mailbox list: source is secondary metadata, not a new menu or header. */
+#app .mail-row-wrap .mail-unified-row{min-height:82px;height:auto;max-height:none}
+#app .mail-row-wrap .mail-unified-row .mail-row-copy{min-width:0}
+#app .mail-row-origin{display:block;line-height:1.2;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gmd-text-muted,var(--muted));max-width:100%;padding:1px 0}
+.mail-account-picker{display:grid;gap:8px;padding-bottom:6px}
+.mail-account-choice{display:grid;text-align:left;justify-items:start;gap:3px;white-space:normal;background:var(--gmd-bg-card,var(--paper));border:1px solid var(--gmd-border-soft,var(--line));color:var(--gmd-text,var(--ink));min-height:56px;padding:9px 12px;overflow-wrap:anywhere}
+.mail-account-choice strong,.mail-account-choice small{color:inherit}
+.mail-account-choice[aria-pressed=true]{border:2px solid var(--gold,#95631c);font-weight:650}
+.mail-account-status{display:block;color:var(--gmd-text-muted,var(--muted));font-size:12px}
+.mail-account-manage{min-height:44px}
+
+body #app #mailWorkspace #sortBar.mail-merged-bar{display:grid!important;grid-template-columns:1fr 3fr 1fr 1fr!important;gap:3px!important}
+body #app #mailWorkspace #sortBar :is(#sortFolder,#homeTranslate,#searchToggle){display:none!important}
+body #app #mailWorkspace #sortBar #search{display:block!important;min-width:0!important;width:100%!important;box-sizing:border-box;height:30px!important;margin:0!important;padding:0 8px!important;border:1px solid var(--gmd-border);border-radius:9px;font-size:16px;background:color-mix(in srgb,var(--gmd-bg-app) 65%,white)}
+html body #nav#nav,html body header #goldy-onboarding.goldy-header-controls,html body #mailDetail.gmd-shell .gmd-lang-capsule{background:var(--gmd-bg-app)!important;border-color:var(--gmd-border)!important}
+html body #nav#nav button[aria-current=page],html body #nav#nav button[aria-current=page] :is(svg,span){color:var(--gmd-nav-active,var(--gmd-btn-icon,#79551d))!important}
+html body #mailDetail.gmd-shell .gmd-lang-capsule .gmd-lang-thumb{background:var(--gmd-primary)!important}
+html body #mailDetail.gmd-shell .gmd-lang-capsule span{color:var(--gmd-text,#222)!important}
+html body #mailDetail.gmd-shell .gmd-lang-capsule:is([data-lang=zh]) span.gmd-l-zh,html body #mailDetail.gmd-shell .gmd-lang-capsule[data-lang=en] span.gmd-l-en{color:var(--gmd-lang-on-primary,var(--gmd-btn-text,#18181b))!important}
+#mailDetail.gmd-shell .gmd-body-card{min-width:0!important;max-width:100%!important;overflow-x:auto!important}
+/* Keep original responsive mail table fit and spacers; zoom alone changes scale. */
+#mailDetail.gmd-shell .gmd-body-zoom-wrap pre{white-space:pre-wrap!important;overflow-wrap:anywhere}
+#mailPermission{position:fixed;z-index:2147483600;background:var(--gmd-bg-app,#fff);color:var(--gmd-text,#222);left:0;right:0;top:0}
+#mailPermission{padding:calc(10px + env(safe-area-inset-top)) 14px 12px;box-shadow:0 3px 18px #0002;font-size:14px}
+#mailPermission button{margin:6px}
+
+/* Native shared profile surface; only Mail-owned actions appended. */
+#app #mailProfilePage{min-width:0;max-width:100%;padding:4px 8px calc(var(--goldy-nav-space,56px) + 16px);box-sizing:border-box}
+.mail-profile-back{min-height:44px;color:var(--gmd-text,var(--ink));margin:3px 0 10px;background:transparent}
+.mail-profile-tools{padding:12px 0}
+.mail-profile-card{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--gmd-bg-card,var(--paper));color:var(--gmd-text,var(--ink));border:1px solid var(--gmd-border-soft,var(--line))}
+.mail-profile-card small{color:var(--gmd-text-muted,var(--muted));overflow-wrap:anywhere}

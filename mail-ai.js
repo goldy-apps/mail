@@ -144,7 +144,7 @@
   const query=String(text).match(/(?:搜索|查找|search(?:\s+for)?)\s*[:：]?\s*(.+)/i)?.[1]?.trim();
   const filtered=query?all.filter(m=>[m?.subject,m?.from,m?.snippet].some(x=>String(x||'').toLowerCase().includes(query.toLowerCase()))):all;
   const sample=filtered.slice(0,query?20:5);
-  const rows=sample.map((m,i)=>[i+1+'. '+String(m?.subject||L('无主题','No subject')),L('发件人：','From: ')+String(m?.from||''),String(m?.snippet||'').slice(0,160)].filter(Boolean).join('\n'));
+  const rows=sample.map((m,i)=>[i+1+'. '+String(m?.subject||L('无主题','No subject')),L('发件人：','From: ')+String(m?.from||''),m?.mailbox?L('收件邮箱：','Mailbox: ')+String(m.mailbox):'',String(m?.snippet||'').slice(0,160)].filter(Boolean).join('\n'));
   return L(query?'本地缓存搜索结果（':'本地缓存邮件摘录（',query?'Local cached search results (':'Local cached mail excerpts (')+filtered.length+L(' 封；不是云端AI总结，不会上传）：',' messages; not a cloud AI summary; nothing uploaded):')+'\n'+(rows.join('\n\n')||L('未找到缓存邮件。','No matching cached messages.'));
  }
 
@@ -402,7 +402,14 @@
   drawMessages();
  }
 
- const api = { hasKey, loadCfg, saveCfg, translateTexts, abortAll, render };
+ async function sendGeneric({uid,text,confirmed,isCurrent,signal,messages=[]}){
+  const valid=()=>Boolean(uid&&confirmed===true&&typeof isCurrent==='function'&&isCurrent()&&root.GoldyAccount?.state?.()?.uid===uid&&root.GoldyAccount?.state?.()?.emailVerified===true&&!signal?.aborted);
+  if(!valid()||looksMailIntent(text)||looksPrivate(text,messages))throw Object.assign(Error('private_or_unconfirmed'),{code:'private_or_unconfirmed'});
+  return callGemini({uid,prompt:String(text),signal,checkConsent:valid});
+ }
+ const api = { hasKey, loadCfg, saveCfg, translateTexts, abortAll, render,
+  localReply(text,messages,zh){return localMailResult(String(text||''),messages,zh)},
+  isMailIntent:looksMailIntent,looksPrivate,sendGeneric };
  root.GoldyMailAI = api;
  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

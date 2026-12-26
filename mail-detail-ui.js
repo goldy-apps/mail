@@ -67,7 +67,7 @@
     { id: 'note', zh: '备注', en: 'Note', icon: 'note' },
     { id: 'save', zh: '保存', en: 'Save', icon: 'save' },
     { id: 'speak', zh: '朗读', en: 'Read', icon: 'speak' },
-    { id: 'translate', zh: '翻译', en: 'Trans', icon: 'translate' },
+
     { id: 'format', zh: '格式', en: 'Format', icon: 'format' },
     { id: 'delete', zh: '删除', en: 'Delete', icon: 'trash' },
     { id: 'cloud', zh: '网盘', en: 'Drive', icon: 'box' },
@@ -179,6 +179,14 @@
   }
 
   function syncDetailContrast() {
+    // Capsule is solid primary, unlike translucent detail cards. Compute the
+    // actual foreground for both pale and dark custom themes. No white-on-white.
+    const headerCss=getComputedStyle(document.documentElement),styles=document.documentElement.style;
+    const hp=parseColorRgb(headerCss.getPropertyValue('--gmd-primary'),[156,107,32]),hb=parseColorRgb(headerCss.getPropertyValue('--gmd-bg-app'),[252,247,235]);
+    const lum=relLum(hp),back=relLum(hb),dark=relLum([24,24,27]),white=1;
+    styles.setProperty('--gmd-lang-on-primary',contrastRatio(lum,white)>=contrastRatio(lum,dark)?'#fff':'#18181b');
+    const deep=mixRgb(hp,[18,18,22],.55);
+    styles.setProperty('--gmd-nav-active',contrastRatio(back,lum)>=4.5?rgbToHex(hp):contrastRatio(back,relLum(deep))>=4.5?rgbToHex(deep):contrastRatio(back,white)>=contrastRatio(back,dark)?'#fff':'#18181b');
     const fg = loadFgPrefs();
     if (fg.enabled) {
       applyFgPrefs(fg);
@@ -372,7 +380,7 @@
     const isUnread=m=>Boolean((m.labelIds?.includes('UNREAD')||m.unread===true||m.read===false)&&!getMeta(m).localRead);
     const rows=messages.filter(m=>!isTrash(m));
     const trashRows=messages.filter(isTrash);
-    const count=f=>f.id==='trash'?trashRows.length:rows.filter(m=>{const x=getMeta(m),l=m.labelIds||[];return f.id==='all'||f.id==='inbox'&&l.includes('INBOX')||f.id==='unread'&&isUnread(m)||f.id==='sent'&&l.includes('SENT')||f.id==='fav'&&x.fav||f.id==='star'&&x.star||f.rawId&&x.folder===f.rawId}).length;
+    const count=f=>opts.countOverride?.(f.id)??(f.id==='trash'?trashRows.length:rows.filter(m=>{const x=getMeta(m),l=m.labelIds||[];return f.id==='all'||f.id==='inbox'&&l.includes('INBOX')||f.id==='unread'&&isUnread(m)||f.id==='sent'&&l.includes('SENT')||f.id==='fav'&&x.fav||f.id==='star'&&x.star||f.rawId&&x.folder===f.rawId}).length);
     const prev=bar.querySelector('.gmd-middle-scroll')?.scrollLeft||0;
     bar.classList.add('goldy-shared-folders');
     const make=(f,edge=false)=>{
@@ -937,7 +945,7 @@
     bodyCard.append(zoomBadge, zoomWrap);
 
     function applyZoom(next) {
-      bodyScale = Math.max(0.85, Math.min(2.5, Math.round(next * 100) / 100));
+      bodyScale = Math.max(0.25, Math.min(2.5, Math.round(next * 100) / 100));
       // CSS zoom participates in layout; the old transform left a stale
       // unscaled scroll height and could clip text past the bottom bar.
       zoomWrap.style.transform = '';
@@ -1006,33 +1014,20 @@
     }
 
     function renderTransChips() {
-      transBar.hidden = false;
+      transBar.hidden = !transState.translated;
       transBar.replaceChildren();
       const defs = [
         ['original', L('原文', 'Original')],
         ['translated', L('译文', 'Translation')],
         ['both', L('双语', 'Bilingual')]
       ];
-      if (typeof ctx.isLocalTranslationEnabled === 'function' && typeof ctx.setLocalTranslationEnabled === 'function') {
-        const on = ctx.isLocalTranslationEnabled();
-        const cBtn = el('button', on ? L('本地翻译: 开', 'Local: ON') : L('本地翻译: 关', 'Local: OFF'), 'gmd-cloud-trans-pill' + (on ? ' is-on' : ''));
-        cBtn.type = 'button';
-        cBtn.onclick = () => {
-          const nextOn = !ctx.isLocalTranslationEnabled();
-          ctx.setLocalTranslationEnabled(nextOn);
-          toast(nextOn ? L('已开启本地翻译', 'On-device translation ON') : L('已关闭本地翻译', 'On-device translation OFF'));
-          renderTransChips();
-          if (nextOn && !transState.translated) void runTranslation(true, "translated", undefined, true);
-        };
-        transBar.append(cBtn);
-      }
       for (const [id, label] of defs) {
         const b = el('button', label, 'gmd-trans-chip' + (transState.mode === id ? ' is-active' : ''));
         b.type = 'button';
         b.dataset.mode = id;
         b.onclick = () => {
           if ((id === 'translated' || id === 'both') && !transState.translated) {
-            void runTranslation(true, id, transState.target);
+            void runTranslation(true, id, transState.target||lang, true, true);
             return;
           }
           paintTranslation(id);
@@ -1041,12 +1036,12 @@
       }
     }
 
-    async function runTranslation(switchToTranslated, targetMode, requestedTarget, localOnly = false) {
+    async function runTranslation(switchToTranslated, targetMode, requestedTarget, localOnly = false, explicit = false) {
       const api = root.GoldyMailExtras, state = transState;
       if (!api || state.loading || ctx.loading) return;
       const origBody = bodies.text || contentText || bodyNode.textContent || '';
       const originalLang = api.detectLanguage(origBody || subjectStr);
-      const target = requestedTarget || (originalLang === 'zh' ? 'en' : 'zh');
+      const target = requestedTarget || lang;
       if (state.translated && target === state.target) { paintTranslation(targetMode || 'translated'); return; }
       if (!api.needsTranslation(subjectStr,target) && !api.needsTranslation(origBody,target)) {
         paintTranslation('original'); toast(L('已显示原文', 'Original is already in this language')); return;
@@ -1054,17 +1049,16 @@
       const isCurrent = () => transState === state && getCurrentVersion() === requestVersion && heading.isConnected && ctx.isTranslationCurrent?.() === true;
       if (!isCurrent()) return;
       // Never upload in the background. The selected message only, after a click and a disclosure.
-      if (!localOnly && !root.confirm(L('使用 Google Cloud 专用翻译？仅发送这封邮件需要翻译的文字，不发送附件；Google 不使用该内容训练模型。', 'Translate this message with Google Cloud Translation? Only text needing translation is sent, not attachments. Google does not use it to train models.'))) return;
       if (!isCurrent()) return;
       state.loading = true;
-      toast(L('正在翻译…','Translating…'));
+      if(explicit||!localOnly)toast(L('正在翻译…','Translating…'));
       try {
-        const opts = {...translateOptions(),request:ctx.requestCloudTranslation,approved:!localOnly,isCurrent};
-        const translate = localOnly ? api.translate : api.translateApproved;
+        const opts = {...translateOptions(),request:ctx.requestCloudTranslation,cloudIntent:explicit||!localOnly,isCurrent};
+        const translate = ctx.autoMailText||api.translate;
         const [tRes,bRes] = await Promise.all([translate(subjectStr,target,opts),translate(origBody,target,opts)]);
         if (!isCurrent()) return;
         if (tRes.unavailable || bRes.unavailable) {
-          toast(L('翻译暂不可用，已保留原文。','Translation unavailable; original retained.'));return;
+          if(explicit||!localOnly)toast(L('翻译暂不可用，已保留原文。','Translation unavailable; original retained.'));return;
         }
         if (!tRes.translated && !bRes.translated) { paintTranslation('original');toast(L('当前邮件无需翻译','No translation needed'));return; }
         state.target = target;
@@ -1075,7 +1069,7 @@
         if (root.GoldyMailReading?.linkText) root.GoldyMailReading.linkText(translatedNode, state.bodyText || origBody);
         else translatedNode.textContent = state.bodyText || origBody;
         renderTransChips();paintTranslation(targetMode || 'translated');
-        toast(L('已完成翻译', 'Translated'));
+        if(explicit||!localOnly)toast(L('已完成翻译', 'Translated'));
       } catch (err) {
         if (!isCurrent()) return;
         const code=err?.code||'';
@@ -1085,7 +1079,7 @@
       } finally { state.loading=false; }
     }
 
-    langCapsule.onclick = e => {const target=e.target?.closest?.('.gmd-l-zh')?'zh':e.target?.closest?.('.gmd-l-en')?'en':null;void runTranslation(true,'translated',target||undefined)};
+    langCapsule.onclick = e => {const target=e.target.closest('.gmd-l-zh')?'zh':'en';if(target!==lang)ctx.changeLanguage(target,true);else void runTranslation(true,'translated',target,true,true)};
     langCapsule.onkeydown = e => {if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}};
 
     // ============ 4. QUICK UTILITY BAR ============
@@ -1148,7 +1142,7 @@
       else if (id === 'note') openNoteSheet();
       else if (id === 'save') openSaveSheet();
       else if (id === 'speak') speakBtn.click();
-      else if (id === 'translate') void runTranslation(true);
+      else if (id === 'translate') void runTranslation(true,'translated',lang,true,true);
       else if (id === 'format') openFormatSheet();
       else if (id === 'remind') remindBtn.click();
       else if (id === 'delete') openDeleteSheet();
@@ -1567,7 +1561,7 @@
     if(previousScroll>0)scrollArea.scrollTop=previousScroll;
     syncDetailContrast();
 
-    // Translation is initiated only by an explicit action on this message.
+    if(!ctx.loading)queueMicrotask(()=>{if(heading.isConnected&&root.GoldyMailExtras?.needsTranslation && [subjectStr,bodies.text||contentText||bodyNode.textContent].some(x=>root.GoldyMailExtras.needsTranslation(x,lang)))void runTranslation(true,'translated',lang,true,ctx.explicitCloudIntent===true)});
   }
 
   function syncTheme() {
@@ -1691,5 +1685,5 @@
     bar.append(allBtn, mid, addBtn);
   }
 
-  root.GoldyMailDetailUI = { render, renderFolderBar, renderTopBar, renderUtilBar, showLoading, clear, syncTheme, openPalette: openSharedPaletteSheet };
+  root.GoldyMailDetailUI = { render, renderFolderBar, renderTopBar, renderUtilBar, showLoading, clear, syncTheme, openPalette: openSharedPaletteSheet, setSharedPalette(primary,secondary,grad2){if(![primary,secondary,grad2].every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)))return false;applyPalette(primary,secondary,grad2);syncTheme();return true} };
 })(window);

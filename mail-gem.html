@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#EDE2FA">
+  <meta name="apple-mobile-web-app-title" content="Goldy Mail">
+  <meta name="application-name" content="Goldy Mail">
+  <link rel="manifest" href="manifest-en.webmanifest?v=20261227-0815">
+  <link rel="apple-touch-icon" sizes="180x180" href="goldy-mail-brand-20261220-0036-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Gem · Goldy AI Mail</title>
+  <script>
+  // Use the same non-fixed document canvas as the normal English home.
+  // Only apply visual viewport geometry while an actual editing keyboard is present.
+  (() => {
+    const root=document.documentElement, vv=window.visualViewport;
+    root.toggleAttribute('data-eg-standalone',navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
+    try{if(parent!==window&&parent.location.origin===location.origin&&parent.location.pathname.startsWith('/mail/')&&new URLSearchParams(location.search).get('inlineSettings')==='1')root.dataset.egInlineSettings='1'}catch{}
+    function sync(){
+      const unzoomed=vv && Math.abs(vv.scale-1)<0.01;
+      const height=unzoomed?vv.height:window.innerHeight;
+      const top=unzoomed?vv.offsetTop:0;
+      const editing=document.activeElement?.matches('textarea,input:not([type=button]):not([type=checkbox]):not([type=file]),[contenteditable=true]');
+      // A button tap may blur the editor before the OS actually retracts the keyboard.
+      // Keep the accepted viewport geometry until the measured keyboard gap closes.
+      const keyboard=!!unzoomed&&Math.max(window.innerHeight,root.clientHeight)-height>120&&(!!editing||root.hasAttribute('data-eg-keyboard'));
+      if(keyboard){
+        root.style.setProperty('--eg-vh',height+'px');
+        root.style.setProperty('--eg-vtop',Math.max(0,top)+'px');
+      }else{
+        root.style.removeProperty('--eg-vh');
+        root.style.removeProperty('--eg-vtop');
+      }
+      root.toggleAttribute('data-eg-keyboard',keyboard);
+      const nav=document.querySelector('.english-main-nav');
+      if(nav)nav.hidden=keyboard||root.dataset.egInlineSettings==='1';
+    }
+    window.GoldyMailGemViewport=sync;
+    vv?.addEventListener('resize',sync);
+    vv?.addEventListener('scroll',sync);
+    window.addEventListener('resize',sync);
+    window.addEventListener('pageshow',sync);
+    document.addEventListener('DOMContentLoaded',sync,{once:true});
+    document.addEventListener('focusin',sync);
+    document.addEventListener('focusout',()=>requestAnimationFrame(sync));
+    sync();
+  })();
+  </script>
+  <link rel="stylesheet" href="./mail-gem/gem.css?v=20261227-0815">
+  <style>.gem-shell{--gem-logo:url("/memory/jm/assets/logo-master.jpeg?v=20261224-2027")}</style>
+<link rel="stylesheet" href="/memory/jm/gem-composer.css?v=20261226-0720">
+<link rel="stylesheet" href="/english/v6418-ui.css?v=20261216-nav50-single-master"><link rel="stylesheet" href="./mail-gem/mail-gem.css?v=20261227-0815"></head>
+<body data-version="20261227-0815" data-goldy-chrome-follow data-goldy-mail-nav-host>
+  <main class="gem-shell" data-preview="false" data-app="mail-gem" data-state="chat" data-angel-scene="awake" data-bound="false" data-task-action="hold_egg" data-egg-phase="idle" data-version="20261227-0815">
+    <img class="gem-cloud-bg" src="/memory/jm/assets/goldy-background-500.webp?v=20261226-0720" alt="">
+    <header class="gem-top">
+      <div class="gem-tools left">
+        <button class="gem-btn" type="button" data-history aria-label="历史对话">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 15h10"/></svg>
+        </button>
+        <button class="gem-btn" type="button" data-new aria-label="新建对话">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+        </button>
+        <button class="gem-btn gem-lang-btn" type="button" data-lang aria-label="切换至 English" title="切换至 English"><span aria-hidden="true">中</span></button>
+      </div>
+
+      <button class="gem-identity" type="button" aria-label="Gem">
+        <div class="gem-egg" aria-hidden="true">
+          <img class="egg-hd-img" src="/memory/jm/assets/winged-egg-hd.webp?v=20261224-2027" alt="">
+        </div>
+        <strong data-engine-status>Gem</strong><span class="gem-work-status" data-work-status role="status" aria-live="polite">等待指令</span>
+      </button>
+
+      <div class="gem-tools right">
+        <button class="gem-btn" type="button" data-chat-search aria-label="搜索对话"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+        <button class="gem-btn" type="button" data-auto-speak aria-pressed="false" aria-label="自动朗读（微软私密语音）"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <button class="gem-btn" type="button" data-settings aria-label="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="gem-body">
+      <div class="gem-avatar-layer" aria-hidden="true">
+        <div class="gem-sleep-stage">
+          <img class="gem-avatar-sleep" src="/memory/jm/assets/angel-sleep-cloud.webp?v=20261224-2027" alt="">
+          <span class="sleep-wing sleep-wing-l"></span>
+          <span class="sleep-wing sleep-wing-r"></span>
+          <span class="sleep-halo-glow"></span>
+        </div>
+        <!-- Active / holding-egg angel (bright silky 3D CG matching sleep standby & sky) -->
+        <div class="gem-avatar gem-avatar-hold-egg gem-hold-layered" aria-hidden="true">
+          <img class="cg-layer cg-hold-original" src="/memory/jm/assets/angel-hold-egg-transparent.webp?v=20261225-1124" alt="">
+        </div>
+      <div class="jm-flight" aria-hidden="true"><div class="jm-flight-carrier"><img class="jm-flight-angel" src="/memory/jm/assets/flying-angel.png" alt=""><img class="jm-flight-egg" src="/memory/jm/assets/winged-egg-hd.webp?v=20261224-2027" alt=""></div></div></div>
+      <div class="gem-chat" id="mail-gem-chat" aria-live="polite" role="log">
+        <p class="gem-greeting" data-greeting>你好呀！我是 Gem，你的邮箱小助手。你可以让我搜索和归纳本机缓存的邮件，也可以帮你拟写回复草稿。</p>
+      </div>
+    </section>
+
+    <button type="button" class="gem-btn gem-jump-latest" data-jump-latest aria-label="回到最新消息" aria-controls="english-gem-chat" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
+    </button>
+
+    <img class="jm-transfer-egg" hidden src="/memory/jm/assets/winged-egg-hd.webp?v=20261224-2027" alt="">
+    <div class="gem-footer">
+    <p class="gem-notice" role="status"></p>
+
+    <div class="gem-recent" data-recent aria-label="最近对话"></div>
+    <div class="gem-composer" role="group" aria-label="消息输入 / Message composer">
+      <button class="gem-btn gem-circle-btn" type="button" data-attach aria-label="拍照 / Camera">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+      </button>
+      <textarea rows="1" enterkeyhint="send" autocomplete="off" aria-label="Message Gem" placeholder="给 Gem 发消息…"></textarea>
+      <button class="gem-btn gem-mic" type="button" data-voice aria-label="语音输入">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="gem-btn gem-plus" type="button" aria-label="添加 / Add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="gem-btn gem-send" aria-label="发送" type="button" disabled hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+      </button>
+    </div>
+
+
+
+    </div><!-- gem-footer -->
+
+    <div class="gem-panel" role="group" aria-label="选择 AI" hidden>
+      <button type="button" data-engine-mode="autonomous">Gem</button>
+      <button type="button" data-engine-mode="gemini-collab">Gemini</button>
+    </div>
+
+    <!-- History Drawer -->
+    <button type="button" class="gem-drawer-backdrop" data-drawer-backdrop hidden aria-label="关闭历史对话"></button><aside class="gem-history-panel" hidden aria-label="历史对话">
+      <div class="gem-history-head">
+        <span>当前账号对话</span>
+        <button type="button" data-history-close>关闭</button>
+      </div>
+      <div class="gem-drawer-nav"><button type="button" data-mail-nav="gem">Gem</button><button type="button" data-mail-nav="home">我的</button></div><small class="gem-drawer-label">置顶</small><a class="gem-pinned" href="https://goldyai.top/" target="_blank" rel="noopener noreferrer">Goldy Apps ↗</a><small class="gem-drawer-label">聊天</small><input type="search" data-history-search placeholder="搜索聊天" aria-label="搜索聊天" hidden><div class="gem-history-list" data-history-list></div><div class="gem-drawer-bottom"><button type="button" data-drawer-new>＋ 新建</button><div><button type="button" data-drawer-search aria-label="搜索聊天">⌕</button><button type="button" data-drawer-settings aria-label="我的设置">⚙</button></div></div></aside>
+
+  </main>
+    <nav id="goldy-nav" class="english-main-nav mail-gem-nav" data-goldy-main-nav aria-label="Main navigation 主导航"><a href="index.html?view=inbox" data-mail-nav="inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span>收件箱</span></a><a href="index.html?view=sent" data-mail-nav="sent"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg><span>已发送</span></a><a href="index.html?view=compose" data-mail-nav="compose"><svg viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M14 11l-5 4 1-5 8-8 4 4z"/></svg><span>写邮件</span></a><a href="index.html?view=favorites" data-mail-nav="favorites"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span>收藏夹</span></a><a href="index.html?view=attachments" data-mail-nav="attachments"><svg viewBox="0 0 24 24"><path d="m21 11-9 9a5 5 0 0 1-7-7l10-10a3 3 0 0 1 4 4l-9 9a1.5 1.5 0 0 1-2-2l8-8"/></svg><span>附件</span></a><a href="mail-gem.html" data-mail-nav="gem" class="active" aria-current="page"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-6 0-11 11-11 18a11 11 0 0 0 22 0C31 15 26 4 20 4ZM9 22C3 20 2 15 1 11c4 1 7 4 9 6m21 5c6-2 7-7 8-11-4 1-7 4-9 6M20 15l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z"/></svg><span>Gem</span></a></nav>
+<dialog id="mail-gem-settings" aria-label="Gem 设置"><div class="eg-settings-head"><strong data-eg-title>Gem 设置</strong><button type="button" data-eg-close>关闭</button></div><div id="eg-settings-body"></div></dialog>
+
+  <script defer src="/english/wm-microsoft-voice.js?v=20261214-0815"></script>
+  <script defer src="/common-code/audio/ga-voice-config.js?v=20261223-1217"></script>
+  <script defer src="/common-code/audio/releases/20261222-2012/ga-audio.js?v=20261222-2012"></script>
+  <script defer src="/common-code/audio/releases/20261223-1217/ga-private-provider.js?v=20261223-1217"></script>
+  <script defer src="mail-cache.js?v=20261227-0815"></script>
+  <script defer src="mail-ai.js?v=20261227-0815"></script>
+  <script defer src="./mail-gem/gem-composer.js?v=20261227-0815"></script>
+  <script defer src="/english/shared/chrome/current/goldy-account.js?goldy-rev=20261220-1525"></script><script defer src="/common-code/ai/current/goldy-gemini-auth.js?v=20261225-0031"></script><script defer src="./mail-gem/gem.js?v=20261227-0815"></script>
+<script defer src="./mail-gem/mail-host.js?v=20261227-0815"></script></body></html>
