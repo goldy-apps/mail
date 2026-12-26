@@ -76,6 +76,8 @@
  window.GoldyMailCache={
   key,
   getBinding:uid=>get('bindings',uid),
+  getDirectory:uid=>get('bindings',JSON.stringify(['mailbox-directory',uid])),
+  setDirectory:(uid,entries)=>put('bindings',JSON.stringify(['mailbox-directory',uid]),entries),
   setBinding:(uid,provider,email)=>put('bindings',uid,{provider,email}),
   clearBinding:uid=>del('bindings',uid),
   getList:scope=>get('lists',scope),
