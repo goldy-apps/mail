@@ -2178,3 +2178,13 @@ body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > #nav > button
    notification-loading row. It remains hidden unless user action is needed. */
 #app #mailBindStatus:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 8px 2px;padding:0;font-size:11px;line-height:1.35;color:var(--gmd-muted,#5a5650)}
 #app #mailBindStatus .mail-notification-link{color:var(--gmd-btn-icon,#715018);text-decoration:underline;border:0;background:transparent;min-height:24px;padding:1px 4px;margin:0;font-size:11px;line-height:1.35}
+
+/* Reversible list swipe: the red action stays behind the moving row. */
+#app .mail-swipe-del{width:100%;justify-content:flex-end;padding:0 24px;border-radius:0;background:#b7292d;color:#fff;opacity:1!important;pointer-events:none}
+#app .mail-row-wrap.swipe-open .mail-swipe-del{pointer-events:auto;clip-path:inset(0 0 0 calc(100% - 96px))}
+#app .mail-row-wrap.swipe-armed .mail-swipe-del{background:#9d2024}
+#app .mail-row-wrap.mail-swipe-removing{pointer-events:none}
+#app .mail-row-wrap .mail-row{touch-action:pan-y}
+.mail-trash-undo{background:#29251e;color:#fff;border:0;max-width:calc(100vw - 24px);padding:2px 12px;white-space:nowrap;box-shadow:0 2px 9px #0003}
+.mail-trash-undo button.flat{color:#fff!important;background:transparent!important;border:0;font-weight:700;text-decoration:underline;min-height:44px;padding:7px 12px}
+@media(prefers-reduced-motion:reduce){#app .mail-row-wrap .mail-row{transition:none}}
