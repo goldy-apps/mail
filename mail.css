@@ -2173,3 +2173,8 @@ body[data-goldy-chrome-follow]:has(#mailWorkspace:not([hidden])) > #nav > button
  }
  #composeWorkspace .gmc-send-btn:not(:disabled) {outline:1px solid var(--gmd-btn-icon);outline-offset:-1px}
 }
+
+/* Failure-only existing status line: no additional card, overlay or normal
+   notification-loading row. It remains hidden unless user action is needed. */
+#app #mailBindStatus:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 8px 2px;padding:0;font-size:11px;line-height:1.35;color:var(--gmd-muted,#5a5650)}
+#app #mailBindStatus .mail-notification-link{color:var(--gmd-btn-icon,#715018);text-decoration:underline;border:0;background:transparent;min-height:24px;padding:1px 4px;margin:0;font-size:11px;line-height:1.35}

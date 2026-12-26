@@ -422,7 +422,7 @@ function renderAttachmentClip(button,m){
  if(hasMailAttachment(m)||(m.attachmentMetadataVersion!==1&&attachmentEvidence.get(m)===true))appendAttachmentClip(button);
  else if(m.attachmentMetadataVersion!==1&&!attachmentEvidence.has(m)&&currentScope()){const e=epoch,scope=currentScope();void safeCache(localCache.getBody(scope,m.id)).then(full=>rememberAttachment(m,full,e,scope));}
 }
-function render(){ syncHeader();if(detailActive||composeActive)return; if($('mailGuideSettings'))$('mailGuideSettings').hidden=true; const unbound=bindingView; $('reopenBinding').hidden=!!profile; $('mailBindStatus').textContent=''; $('bindMailboxPage').hidden=!unbound; $('nav').hidden=unbound; $('mailWorkspace').hidden=unbound; $('attachmentWorkspace').hidden=unbound; if(unbound){$('bindGmail').disabled=busy; return;} $('accountState').textContent=!mailboxEnabled?(lang==='zh'?'Gmail 待接入。本站未开启真实邮箱绑定、收信或发送。请勿输入私人邮件，仅用非敏感内容体验本地草稿。':'Gmail integration pending. This site cannot link a real mailbox, read or send mail.'):profile||t('unconnected');$('config').hidden=!mailboxEnabled;$('connect').disabled=!mailboxEnabled||busy||!!token;if(!mailboxEnabled)$('connect').textContent=lang==='zh'?'Gmail 待接入':'Gmail: pending';$('disconnect').hidden=!token;$('refresh').disabled=busy||!token;$('more').hidden=!next||!token;$('more').disabled=busy;$('attachmentWorkspace').hidden=filter!=='attachments';$('mailWorkspace').hidden=filter==='attachments';if(filter==='attachments'){renderAttachments();return}if($('composeWorkspace'))$('composeWorkspace').hidden=true;if($('aiWorkspace'))$('aiWorkspace').hidden=filter!=='ai';if(filter==='ai'){$('mailWorkspace').hidden=true;window.GoldyMailAI?.render?.($('aiWorkspace'),{uid:mailOwner,lang,messages,onCompose:compose});return}if(filter==='settings'){filter='inbox';}syncAppBadge();notifyNewUnread();listTranslation=localTranslationEnabled();renderCategoryStrip();renderSortBar();if($('homeTranslate')){const on=localTranslationEnabled();$('homeTranslate').textContent=lang==='zh'?(on?'本地翻译: 开':'本地翻译: 关'):(on?'Trans: ON':'Trans: OFF');$('homeTranslate').classList.toggle('active',on);$('homeTranslate').setAttribute('aria-pressed',String(on));}$('listTitle').textContent=filter==='inbox'?t('inbox'):filter==='sent'?t('sent'):filter==='draft'?t('draft'):filter==='fav'?t('fav'):filter==='star'?t('star'):filter==='unread'?(lang==='zh'?'未读':'Unread'):filter==='trash'?(lang==='zh'?'已删除':'Trash'):filter==='all'?t('allMail'):visibleFolders().find(f=>'f:'+f.id===filter)?.name||t(filter);const curScope=currentScope();const scopedDrafts=(state.drafts||[]).filter(x=>x.ownerScope===curScope||(!x.ownerScope&&!mailOwner));const draft=$('draftBanner');draft.hidden=filter!=='sent'||!scopedDrafts.length;draft.replaceChildren();if(filter==='sent'&&scopedDrafts.length){const b=btn('✎ '+t('draftTop')+'（'+scopedDrafts.length+'）',()=>{const d=scopedDrafts[0];compose(d)});draft.append(b)}const list=$('list');list.replaceChildren();const rows=filter==='draft'?[]:currentRows();$('count').textContent=filter==='draft'?scopedDrafts.length:rows.length;if(filter==='draft'){for(const d of scopedDrafts){const row=el('div',undefined,'mail-row');row.append(btn(d.subject||'(无主题)',()=>compose(d),'mail-open'),btn('×',()=>{if(!confirm(lang==='zh'?'删除这份草稿？':'Delete this draft?'))return;state.drafts=(state.drafts||[]).filter(x=>x.id!==d.id);persist();render()},'heart'));list.append(row)}if(!scopedDrafts.length)list.append(el('div',t('empty'),'empty'));return}for(const m of rows){const wrap=el('div',undefined,'mail-row-wrap');const delBg=btn(lang==='zh'?'删除':'Delete',()=>trashMailLocal(m),'mail-swipe-del');const isUnread=mailIsUnread(m);const row=el('div',undefined,'mail-row'+(isUnread?' is-unread':''));const b=btn('',()=>openMail(m),'mail-open');if(isUnread)b.append(el('span','','mail-unread-dot'));b.append(el('span',m.subject||'(无主题)','mail-row-subject'));renderAttachmentClip(b,m);if(localTranslationEnabled())translateTitle(b,m);attachTouchDrag(b,m);b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',m.id));const copy=el('div',undefined,'mail-row-copy'),foot=el('div',undefined,'mail-row-foot');const addr=el('small',m.from||'');addr.onclick=()=>openMail(m);const tmStr=formatMailListTime(m.internalDate);const tmEl=tmStr?el('span',tmStr,'mail-row-time'):null;if(tmEl)tmEl.onclick=()=>openMail(m);foot.append(addr,...(tmEl?[tmEl]:[]));copy.append(b,foot);row.append(senderAvatar(m),copy);if(filter==='trash'){foot.append(btn(lang==='zh'?'恢复':'Restore',()=>restoreMailLocal(m),'flat'));wrap.append(row)}else{foot.append(btn(meta(m).star?'★':'☆',()=>update(m,{star:!meta(m).star}),'star'),btn(meta(m).fav?'♥':'♡',()=>update(m,{fav:!meta(m).fav}),'heart'));wrap.append(delBg,row);attachSwipeDelete(wrap,row,m)}list.append(wrap)}if(!rows.length)list.append(listFailed?btn(['revoked','qq_auth_failed'].includes(listFailureCode)?(lang==='zh'?'邮箱授权失效，请管理绑定':'Mailbox authorization expired. Manage connection'):(lang==='zh'?'暂时无法加载，点击重试':'Unable to load. Retry'),()=>{if(['revoked','qq_auth_failed'].includes(listFailureCode)){bindingView=true;render()}else load(true)},'empty'):el('div',t('empty'),'empty'));}
+function render(){ syncHeader();paintNotificationStatus();if(detailActive||composeActive)return; if($('mailGuideSettings'))$('mailGuideSettings').hidden=true; const unbound=bindingView; $('reopenBinding').hidden=!!profile; $('bindMailboxPage').hidden=!unbound; $('nav').hidden=unbound; $('mailWorkspace').hidden=unbound; $('attachmentWorkspace').hidden=unbound; if(unbound){$('bindGmail').disabled=busy; return;} $('accountState').textContent=!mailboxEnabled?(lang==='zh'?'Gmail 待接入。本站未开启真实邮箱绑定、收信或发送。请勿输入私人邮件，仅用非敏感内容体验本地草稿。':'Gmail integration pending. This site cannot link a real mailbox, read or send mail.'):profile||t('unconnected');$('config').hidden=!mailboxEnabled;$('connect').disabled=!mailboxEnabled||busy||!!token;if(!mailboxEnabled)$('connect').textContent=lang==='zh'?'Gmail 待接入':'Gmail: pending';$('disconnect').hidden=!token;$('refresh').disabled=busy||!token;$('more').hidden=!next||!token;$('more').disabled=busy;$('attachmentWorkspace').hidden=filter!=='attachments';$('mailWorkspace').hidden=filter==='attachments';if(filter==='attachments'){renderAttachments();return}if($('composeWorkspace'))$('composeWorkspace').hidden=true;if($('aiWorkspace'))$('aiWorkspace').hidden=filter!=='ai';if(filter==='ai'){$('mailWorkspace').hidden=true;window.GoldyMailAI?.render?.($('aiWorkspace'),{uid:mailOwner,lang,messages,onCompose:compose});return}if(filter==='settings'){filter='inbox';}syncAppBadge();notifyNewUnread();listTranslation=localTranslationEnabled();renderCategoryStrip();renderSortBar();if($('homeTranslate')){const on=localTranslationEnabled();$('homeTranslate').textContent=lang==='zh'?(on?'本地翻译: 开':'本地翻译: 关'):(on?'Trans: ON':'Trans: OFF');$('homeTranslate').classList.toggle('active',on);$('homeTranslate').setAttribute('aria-pressed',String(on));}$('listTitle').textContent=filter==='inbox'?t('inbox'):filter==='sent'?t('sent'):filter==='draft'?t('draft'):filter==='fav'?t('fav'):filter==='star'?t('star'):filter==='unread'?(lang==='zh'?'未读':'Unread'):filter==='trash'?(lang==='zh'?'已删除':'Trash'):filter==='all'?t('allMail'):visibleFolders().find(f=>'f:'+f.id===filter)?.name||t(filter);const curScope=currentScope();const scopedDrafts=(state.drafts||[]).filter(x=>x.ownerScope===curScope||(!x.ownerScope&&!mailOwner));const draft=$('draftBanner');draft.hidden=filter!=='sent'||!scopedDrafts.length;draft.replaceChildren();if(filter==='sent'&&scopedDrafts.length){const b=btn('✎ '+t('draftTop')+'（'+scopedDrafts.length+'）',()=>{const d=scopedDrafts[0];compose(d)});draft.append(b)}const list=$('list');list.replaceChildren();const rows=filter==='draft'?[]:currentRows();$('count').textContent=filter==='draft'?scopedDrafts.length:rows.length;if(filter==='draft'){for(const d of scopedDrafts){const row=el('div',undefined,'mail-row');row.append(btn(d.subject||'(无主题)',()=>compose(d),'mail-open'),btn('×',()=>{if(!confirm(lang==='zh'?'删除这份草稿？':'Delete this draft?'))return;state.drafts=(state.drafts||[]).filter(x=>x.id!==d.id);persist();render()},'heart'));list.append(row)}if(!scopedDrafts.length)list.append(el('div',t('empty'),'empty'));return}for(const m of rows){const wrap=el('div',undefined,'mail-row-wrap');const delBg=btn(lang==='zh'?'删除':'Delete',()=>trashMailLocal(m),'mail-swipe-del');const isUnread=mailIsUnread(m);const row=el('div',undefined,'mail-row'+(isUnread?' is-unread':''));const b=btn('',()=>openMail(m),'mail-open');if(isUnread)b.append(el('span','','mail-unread-dot'));b.append(el('span',m.subject||'(无主题)','mail-row-subject'));renderAttachmentClip(b,m);if(localTranslationEnabled())translateTitle(b,m);attachTouchDrag(b,m);b.draggable=true;b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',m.id));const copy=el('div',undefined,'mail-row-copy'),foot=el('div',undefined,'mail-row-foot');const addr=el('small',m.from||'');addr.onclick=()=>openMail(m);const tmStr=formatMailListTime(m.internalDate);const tmEl=tmStr?el('span',tmStr,'mail-row-time'):null;if(tmEl)tmEl.onclick=()=>openMail(m);foot.append(addr,...(tmEl?[tmEl]:[]));copy.append(b,foot);row.append(senderAvatar(m),copy);if(filter==='trash'){foot.append(btn(lang==='zh'?'恢复':'Restore',()=>restoreMailLocal(m),'flat'));wrap.append(row)}else{foot.append(btn(meta(m).star?'★':'☆',()=>update(m,{star:!meta(m).star}),'star'),btn(meta(m).fav?'♥':'♡',()=>update(m,{fav:!meta(m).fav}),'heart'));wrap.append(delBg,row);attachSwipeDelete(wrap,row,m)}list.append(wrap)}if(!rows.length)list.append(listFailed?btn(['revoked','qq_auth_failed'].includes(listFailureCode)?(lang==='zh'?'邮箱授权失效，请管理绑定':'Mailbox authorization expired. Manage connection'):(lang==='zh'?'暂时无法加载，点击重试':'Unable to load. Retry'),()=>{if(['revoked','qq_auth_failed'].includes(listFailureCode)){bindingView=true;render()}else load(true)},'empty'):el('div',t('empty'),'empty'));}
 try{localStorage.removeItem('goldy_mail_folder_hidden_v1');localStorage.removeItem('goldy.mail.detail.folderBarOpen');}catch{}
 const FOLDER_ICONS=['📁','⭐','💼','🧾','🏦','🛒','✈️','📚','🏠','💬','🔔','🎁'];
 const FOLDER_COLORS=['#b68b43','#3b63d9','#2f8f5b','#c84b4b','#7a52c7','#d97b29','#2a8ca3','#556070','#c24c8a','#8a6d3b'];
@@ -531,19 +531,42 @@ async function mailRequest(path,method='GET',body,expectedUid){
 }
 const localCache=window.GoldyMailCache, inFlightBodies=new Map();
 let bindingVerified=false,prefetchRun=0,cacheRestoredUid='',lastListRefresh=0,historyCursor='',syncAgain=false;
-let pendingNotificationRef='',notificationOpening=false,lastNotificationRef='',pendingNotificationOwner='',notificationRetryTimer=0,notificationRetryCount=0,notificationNextRetry=0;
+let pendingNotificationRef='',notificationOpening=false,lastNotificationRef='',pendingNotificationOwner='',notificationRetryTimer=0,notificationRetryCount=0,notificationNextRetry=0,notificationPaused=false,notificationFeedback='',notificationRouteMisses=0,notificationRunAbort=null;
 const currentScope=()=>mailOwner&&profile?localCache.key(mailOwner,mailProvider,profile):'';
 const still=(e,scope)=>e===epoch&&scope===currentScope()&&window.GoldyAccount?.state?.()?.uid===mailOwner;
 async function safeCache(p){try{return await p}catch(err){console.warn('Mail local cache unavailable',err?.name||'storage');return null}}
 async function hydrateBinding(uid){
- if(cacheRestoredUid===uid)return;
+ if(cacheRestoredUid===uid||bindingVerified&&mailOwner===uid)return;
  cacheRestoredUid=uid;
  const e=epoch,b=await safeCache(localCache.getBinding(uid));
  if(e!==epoch||mailOwner!==uid||window.GoldyAccount?.state?.()?.uid!==uid||!b||!['gmail','qq','ali'].includes(b.provider)||!b.email)return;
+ if(notificationOpening){cacheRestoredUid='';return}
  mailProvider=b.provider;profile=b.email;qqUid=smtpProvider(mailProvider)?uid:'';
  const scope=currentScope(),list=await safeCache(localCache.getList(scope));
  if(!still(e,scope))return;
  messages=Array.isArray(list?.rows)?list.rows:[];next=list?.next||'';historyCursor=list?.cursor||'';render();void migrateDraftAttachments(scope);
+}
+// The notification route has already authenticated the exact target body.
+ // Prepare cache before the visible commit; don't invoke the ordinary activate
+ // path, which renders a different provider's inbox as an intermediate page.
+async function activateNotificationBinding(uid,provider,email,isCurrent){
+ if(!isCurrent()||composeActive||window.GoldyAccount?.state?.()?.uid!==uid)return null;
+ const fromEpoch=epoch,newScope=localCache.key(uid,provider,email),same=currentScope()===newScope;
+ let list=null;
+ if(!same||!messages.length){
+  // IndexedDB can be blocked on startup. Do not let it stall the actual reader.
+  list=await notificationBounded(safeCache(localCache.getList(newScope)),1200,null);
+ }
+ if(!isCurrent()||composeActive||busy&&(!syncRunning||manualBindingView)||epoch!==fromEpoch||window.GoldyAccount?.state?.()?.uid!==uid)return null;
+ if(!same||syncRunning){epoch++;prefetchRun++;qqDeltaRetryAt=0;busy=false;listFailed=false;listFailureCode=''}
+ if(!same){detailCache.clear();savedScroll=0;lastListRefresh=0}
+ mailOwner=uid;mailProvider=provider;profile=email;qqUid=smtpProvider(provider)?uid:'';token='server-linked';bindingVerified=true;bindingView=false;manualBindingView=false;cacheRestoredUid=uid;
+ if(!same||!messages.length){messages=Array.isArray(list?.rows)?list.rows:[];next=list?.next||'';historyCursor=list?.cursor||''}
+ // No closeDetail(), render(), or intermediate mailbox selection. Caller opens
+ // the verified exact body on the same task; ordinary render is unchanged.
+ const canPersistList=same&&messages.length>0||Array.isArray(list?.rows);
+ void safeCache(localCache.setBinding(uid,provider,email));
+ return {epoch,scope:newScope,canPersistList}
 }
 async function activateBinding(uid,provider,email){
  if(window.GoldyAccount?.state?.()?.uid!==uid)return false;
@@ -975,14 +998,14 @@ async function connect(){
 }
 let restoring=false;
 async function restoreMailbox(){
- if(restoring||busy||bindingVerified||manualBindingView)return;
+ if(restoring||busy||bindingVerified||manualBindingView||notificationOpening)return;
  if(!window.GoldyAccount?.whenReady)return;
  restoring=true;
  try{
   const account=await window.GoldyAccount.whenReady();
   if(!account?.ready||!account.user?.emailVerified)return;
   const result=await mailRequest('/mail/oauth/status','POST');
-  if(manualBindingView)return;
+  if(manualBindingView||notificationOpening||bindingVerified||window.GoldyAccount?.state?.()?.uid!==account.user.uid)return;
   if(result.status==='active'&&result.email){
    if(await activateBinding(account.user.uid,'gmail',result.email))await load(true);
    if(new URLSearchParams(location.search).get('mail')==='linked')say('邮箱已成功绑定。','Mailbox linked successfully.');
@@ -995,7 +1018,7 @@ async function restoreMailbox(){
   if(new URLSearchParams(location.search).get('mail')==='error'){
    bindingView=true;render();say('绑定失败：'+(reason||'请重新授权'),'Connection failed: '+(reason||'Retry authorization'));
   }
-  if(new URLSearchParams(location.search).has('mail'))history.replaceState(null,'',location.pathname+location.hash);
+  if(new URLSearchParams(location.search).has('mail')){const url=new URL(location.href);url.searchParams.delete('mail');url.searchParams.delete('reason');history.replaceState(null,'',url.href)}
  }catch(err){console.warn('Mail status unavailable',err.status||'network')}
  finally{restoring=false}
 }
@@ -1018,7 +1041,7 @@ function syncHeader(){
  address.textContent=profile||t('connect');address.title=address.textContent;
  // Keep the shared brand and its grid cell unchanged: address is an absolutely positioned sibling.
  brand.classList.add('mail-brand-with-address');
- $('reopenBinding').style.setProperty('display','none','important');$('mailBindStatus').hidden=true;
+ $('reopenBinding').style.setProperty('display','none','important');paintNotificationStatus();
  if(!logo.dataset.mailAvatar){logo.dataset.mailAvatar='yes';logo.dataset.mailOriginal=logo.getAttribute('src');logo.tabIndex=0;logo.setAttribute('role','button');logo.onclick=chooseAvatar;logo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseAvatar()}}}
  logo.setAttribute('aria-label',lang==='zh'?'更换头像':'Change avatar');
  let src=logo.dataset.mailOriginal;
@@ -1182,10 +1205,11 @@ function renderMailExtrasSettings(){
 async function qqAccount(){const a=await window.GoldyAccount?.whenReady?.();return a?.ready&&a.user?.emailVerified?a.user:null}
 function qqPath(id,provider=mailProvider){const [folder,uid]=String(id).split('-');return smtpPath(provider,'message')+'?'+new URLSearchParams({folder,uid}).toString()}
 async function detectQQ(provider='qq',{activate=true}={}){
- const user=await qqAccount();if(!user||!smtpProvider(provider))return false;
+ const user=await qqAccount();if(!user||!smtpProvider(provider)||notificationOpening)return false;
+ const checkEpoch=epoch;
  try{
   const status=await mailRequest(smtpPath(provider,'status'),'GET',undefined,user.uid);
-  if((await qqAccount())?.uid!==user.uid||typeof status.linked!=='boolean')return false;
+  if((await qqAccount())?.uid!==user.uid||epoch!==checkEpoch||notificationOpening||typeof status.linked!=='boolean')return false;
   if(provider==='qq')qqAvailable=true;else aliAvailable=true;$('bindQQ').hidden=!qqAvailable;$('bindAli').hidden=!aliAvailable;
   if(status.linked&&status.email&&!bindingVerified&&activate&&!manualBindingView){if(await activateBinding(user.uid,provider,status.email))await load(true);return bindingVerified}
   if(!status.linked&&mailProvider===provider&&profile&&mailOwner===user.uid){await safeCache(localCache.clearBinding(user.uid));resetMailbox()}
@@ -1232,6 +1256,8 @@ async function disconnect(){
 async function syncMailbox(){
  if(document.visibilityState==='hidden')return;
  if(syncRunning||notificationOpening)return;
+ // A user-tapped exact notification outranks default automatic provider discovery.
+ if(pendingNotificationRef&&!notificationPaused&&!busy&&!composeActive){void openPendingNotification();if(notificationOpening)return}
  syncRunning=true;
  try{
   const a=await window.GoldyAccount?.whenReady?.();if(!a?.ready)return;
@@ -1267,101 +1293,126 @@ const NOTIFICATION_DELAYS=[1500,4000,10000,20000,45000];
 let notificationDoneAt=0;
 function readNotificationStorage(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 function persistNotificationRef(){
- try{if(pendingNotificationRef)localStorage.setItem(notificationStorage,JSON.stringify({ref:pendingNotificationRef,owner:pendingNotificationOwner}));else localStorage.removeItem(notificationStorage)}catch{}
+ try{if(pendingNotificationRef)localStorage.setItem(notificationStorage,JSON.stringify({ref:pendingNotificationRef,owner:pendingNotificationOwner,paused:notificationPaused,feedback:notificationPaused?notificationFeedback:''}));else localStorage.removeItem(notificationStorage)}catch{}
  // Also retain the opaque ref in the URL on warm worker handoff. No email/UID in URL.
  try{const u=new URL(location.href);if(pendingNotificationRef)u.searchParams.set('notification',pendingNotificationRef);else u.searchParams.delete('notification');history.replaceState(history.state,'',u.href)}catch{}
 }
-function notificationPanel(phase='waiting'){
- let panel=$('mail-notification-pending');
- if(!pendingNotificationRef){panel?.remove();return}
- if(!panel){panel=el('section',undefined,'mail-notification-pending');panel.id='mail-notification-pending';panel.setAttribute('aria-label','Mail notification');panel.style.cssText='flex:none;max-width:100%;margin:6px 10px;padding:10px 12px;border:1px solid #c9af7a;border-radius:10px;background:#fff8e9;color:#382a12;overflow-wrap:anywhere';$('app').prepend(panel)}
+// Ordinary loading is intentionally silent: no card, modal, overlay, or
+// extra row. Only a genuine blocker uses the existing inline status slot.
+function paintNotificationStatus(){
+ const panel=$('mailBindStatus');if(!panel)return;
  const labels={
- loading:['正在打开此通知对应的邮件…','Opening the message from this notification…'],
- offline:['等待网络恢复，将继续打开这封邮件。','Waiting for connection; this message will open when available.'],
- account:['请登录此通知所属的 Goldy 账户。邮件定位已保留。','Sign in to the Goldy account for this notification. The message link is retained.'],
- compose:['请先保存当前草稿；随后继续打开此邮件。','Save your current draft first; this message will then open.'],
- waiting:['此通知的邮件正文尚未可读，正在等待同步。','The message body is not ready yet; waiting for sync.'],
- paused:['暂未读到此通知的邮件，已保留定位。可稍后重试。','This exact message is not readable yet. Its link is retained; retry later.'],
- invalid:['此通知已失效，请关闭。','This notification is no longer valid.']
+ offline:['离线，联网后继续','Offline — will resume when connected'],
+ account:['此通知需要原 Goldy 账号','Sign in to the Goldy account for this notification'],
+ binding:['此通知对应邮箱未连接','The mailbox for this notification is not connected'],
+ paused:['此邮件暂不可读','This message is not readable yet'],
+ missing:['通知暂无法定位，可能已过期或不属于当前账号','Notification unavailable; it may be expired or for another account'],
+ invalid:['此通知已失效','This notification is no longer valid']
  };
- const line=el('div',(labels[phase]||labels.waiting)[lang==='zh'?0:1]);line.setAttribute('role','status');line.setAttribute('aria-live','polite');panel.replaceChildren(line);
- if(['paused','account','offline'].includes(phase))panel.append(btn(lang==='zh'?'重试':'Retry',()=>resumePendingNotification(true),'flat'));
- panel.append(btn(lang==='zh'?'取消':'Cancel',()=>clearNotificationRef(pendingNotificationRef,false),'flat'));
+ const label=pendingNotificationRef&&labels[notificationFeedback];
+ if(!label){panel.hidden=true;delete panel.dataset.noticeKey;if(panel.childNodes.length)panel.replaceChildren();return}
+ // Avoid remounting buttons/focus when the unrelated inbox renders again.
+ const key=pendingNotificationRef+':'+notificationFeedback+':'+lang;
+ if(panel.dataset.noticeKey===key&&!panel.hidden)return;
+ panel.dataset.noticeKey=key;panel.hidden=false;
+ const text=el('span',label[lang==='zh'?0:1]);panel.replaceChildren(text);
+ if(notificationFeedback!=='invalid')panel.append(btn(lang==='zh'?'重试':'Retry',()=>resumePendingNotification(true),'mail-notification-link'));
+ panel.append(btn(lang==='zh'?'忽略':'Dismiss',()=>clearNotificationRef(pendingNotificationRef,false),'mail-notification-link'));
 }
+function notificationPanel(phase='waiting'){
+ notificationFeedback=['offline','account','binding','paused','missing','invalid'].includes(phase)?phase:'';
+ paintNotificationStatus()
+}
+function notificationBounded(promise,ms,fallback){let timer;return Promise.race([Promise.resolve(promise),new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms)})]).finally(()=>clearTimeout(timer))}
 function clearNotificationRef(ref,completed=true){
  if(pendingNotificationRef!==ref)return;
- pendingNotificationRef='';pendingNotificationOwner='';clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationRetryCount=0;notificationNextRetry=0;
+ notificationRunAbort?.abort();pendingNotificationRef='';pendingNotificationOwner='';notificationPaused=false;notificationRouteMisses=0;clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationRetryCount=0;notificationNextRetry=0;
  if(completed){lastNotificationRef=ref;notificationDoneAt=Date.now();try{localStorage.setItem(notificationDoneStorage,JSON.stringify({ref,at:notificationDoneAt}))}catch{}}
- persistNotificationRef();notificationPanel();
+ persistNotificationRef();notificationPanel()
 }
 function queueNotificationRef(ref){
  if(!validNotifyRef(ref))return false;
  if(ref===lastNotificationRef&&Date.now()-notificationDoneAt<30000){if(!pendingNotificationRef)persistNotificationRef();return true}
- if(ref!==pendingNotificationRef){pendingNotificationRef=ref;pendingNotificationOwner='';notificationRetryCount=0;notificationNextRetry=0;clearTimeout(notificationRetryTimer);notificationRetryTimer=0;persistNotificationRef();if(detailActive&&!composeActive)closeDetail();notificationPanel('loading')}
+ if(ref!==pendingNotificationRef){
+  notificationRunAbort?.abort();pendingNotificationRef=ref;pendingNotificationOwner='';notificationPaused=false;notificationFeedback='';notificationRouteMisses=0;notificationRetryCount=0;notificationNextRetry=0;
+  clearTimeout(notificationRetryTimer);notificationRetryTimer=0;persistNotificationRef();notificationPanel('loading');
+ }else if(notificationPaused){resumePendingNotification(true);return true}
+ // The previous reader (if any) stays visible until the actual target is ready.
  void openPendingNotification();return true
 }
 function resumePendingNotification(reset=false){
  if(!pendingNotificationRef)return;
- if(reset){clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationRetryCount=0;notificationNextRetry=0}
+ if(reset){clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationRetryCount=0;notificationRouteMisses=0;notificationNextRetry=0;notificationPaused=false;notificationPanel('loading');persistNotificationRef()}
  void openPendingNotification()
+}
+function pauseNotification(phase){
+ notificationPaused=true;clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationNextRetry=0;notificationPanel(phase);persistNotificationRef()
 }
 function retryNotification(ref,phase='waiting'){
  if(pendingNotificationRef!==ref)return;
  clearTimeout(notificationRetryTimer);notificationRetryTimer=0;
- if(document.hidden||navigator.onLine===false){notificationPanel('offline');return}
- if(notificationRetryCount>=NOTIFICATION_DELAYS.length){notificationPanel('paused');return}
- const ms=NOTIFICATION_DELAYS[notificationRetryCount++];notificationNextRetry=Date.now()+ms;notificationPanel(phase);
+ if(document.hidden||navigator.onLine===false){notificationPanel(navigator.onLine===false?'offline':'waiting');return}
+ if(phase==='missing'&&++notificationRouteMisses>=3){pauseNotification('missing');return}
+ if(notificationRetryCount>=NOTIFICATION_DELAYS.length){pauseNotification(phase==='missing'?'missing':'paused');return}
+ const ms=NOTIFICATION_DELAYS[notificationRetryCount++];notificationNextRetry=Date.now()+ms;notificationPanel('waiting');
  notificationRetryTimer=setTimeout(()=>{notificationRetryTimer=0;notificationNextRetry=0;void openPendingNotification()},ms)
 }
-async function notificationRouteRead(path,method,body,account){
- const token=await account.getIdToken();if(window.GoldyAccount?.state?.()?.uid!==account.uid)throw Error('account_changed');
- const r=await fetch(NOTIFICATION_ROUTE_ORIGIN+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(30000)});
- if(window.GoldyAccount?.state?.()?.uid!==account.uid)throw Error('account_changed');
- if(!r.ok)throw Object.assign(Error('notification_route_unavailable'),{status:r.status});return r.json()
+async function notificationRouteRead(path,method,body,account,signal){
+ for(let attempt=0;attempt<2;attempt++){
+  const token=await account.getIdToken(attempt===1);if(signal?.aborted||window.GoldyAccount?.state?.()?.uid!==account.uid)throw Error('account_changed');
+  const r=await fetch(NOTIFICATION_ROUTE_ORIGIN+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',redirect:'error',signal:signal&&typeof AbortSignal.any==='function'?AbortSignal.any([signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000)});
+  if(signal?.aborted||window.GoldyAccount?.state?.()?.uid!==account.uid)throw Error('account_changed');
+  if(r.status===401&&attempt===0)continue;
+  if(!r.ok)throw Object.assign(Error('notification_route_unavailable'),{status:r.status});return r.json()
+ }
 }
 async function openPendingNotification(){
- if(notificationOpening||!pendingNotificationRef)return;
- if(document.hidden||navigator.onLine===false){notificationPanel('offline');return}
+ if(notificationOpening||notificationPaused||!pendingNotificationRef)return;
+ if(document.hidden||navigator.onLine===false){notificationPanel(navigator.onLine===false?'offline':'waiting');return}
  if(composeActive){notificationPanel('compose');return}
  if(notificationNextRetry>Date.now())return;
- if(syncRunning||busy){return} // load/sync finally explicitly wakes the handoff
- const ref=pendingNotificationRef;notificationOpening=true;notificationPanel('loading');
- let u,phase='waiting';
- const check=()=>pendingNotificationRef===ref&&window.GoldyAccount?.state?.()?.uid===u?.uid&&!composeActive;
+ if(busy&&(!syncRunning||manualBindingView)){retryNotification(pendingNotificationRef);return} // respect explicit connection/sending mutation; ordinary read sync is independent
+ const ref=pendingNotificationRef,controller=new AbortController();notificationRunAbort=controller;notificationOpening=true;notificationPanel('loading');
+ // A newer explicit tap/dismiss must not wait for the earlier network timeout.
+ const wait=p=>new Promise((resolve,reject)=>{const abort=()=>reject(Error('notification_superseded'));if(controller.signal.aborted){abort();return}controller.signal.addEventListener('abort',abort,{once:true});Promise.resolve(p).then(resolve,reject).finally(()=>controller.signal.removeEventListener('abort',abort))});
+ let u,phase='waiting',routeResolved=false;
+ const check=()=>!controller.signal.aborted&&pendingNotificationRef===ref&&window.GoldyAccount?.state?.()?.uid===u?.uid&&!composeActive;
  const stop=()=>{if(!check())throw Error('account_changed')};
  try{
-  const a=await window.GoldyAccount?.whenReady?.();u=a?.ready&&a.user?.emailVerified?a.user:null;
+  const a=await wait(notificationBounded(window.GoldyAccount?.whenReady?.(),8000,null));u=a?.ready&&a.user?.emailVerified?a.user:null;
   if(pendingNotificationRef!==ref)return;
-  if(!u||pendingNotificationOwner&&pendingNotificationOwner!==u.uid){notificationPanel('account');return}
+  if(!a?.ready){retryNotification(ref);return}
+  if(!u||pendingNotificationOwner&&pendingNotificationOwner!==u.uid){pauseNotification('account');return}
   stop();
-  const route=await notificationRouteRead('/mail/notifications/resolve','POST',{eventId:ref},u);stop();
+  const route=await wait(notificationRouteRead('/mail/notifications/resolve','POST',{eventId:ref},u,controller.signal));stop();routeResolved=true;notificationRouteMisses=0;
   const provider=route.provider,native=route.messageId,mailbox=route.mailbox;
   if(!['gmail','qq','ali'].includes(provider)||typeof native!=='string'||typeof mailbox!=='string'||mailbox.length>254||!mailbox.includes('@')||(provider==='gmail'?!/^[A-Za-z0-9_-]{1,128}$/.test(native):!/^[1-9][0-9]{0,9}$/.test(native)||Number(native)>0xffffffff||typeof route.validity!=='string'||!/^[0-9]{1,32}$/.test(route.validity)))throw Object.assign(Error('notification_route_invalid'),{status:400});
   // Only bind local pending intent to the account after the server authenticated this exact event.
   pendingNotificationOwner=u.uid;persistNotificationRef();
   const getBinding=()=>provider==='gmail'?mailRequest('/mail/oauth/status','POST',undefined,u.uid):mailRequest(smtpPath(provider,'status'),'GET',undefined,u.uid);
   const matching=b=>(provider==='gmail'?b?.status==='active':b?.linked===true)&&typeof b.email==='string'&&b.email.toLowerCase()===mailbox.toLowerCase();
-  const bound=await getBinding();stop();
-  if(!matching(bound)){phase='account';throw Error('notification_binding_changed')}
+  const bound=await wait(getBinding());stop();
+  if(!matching(bound)){phase='binding';throw Error('notification_binding_changed')}
   let full,row;
   if(provider==='gmail'){
    // Do not consume the reference merely because a metadata row exists.
-   full=await mailRequest('/mail/messages/'+encodeURIComponent(native),'GET',undefined,u.uid);stop();
+   full=await wait(mailRequest('/mail/messages/'+encodeURIComponent(native),'GET',undefined,u.uid));stop();
    if(full?.id!==native)throw Error('notification_message_mismatch');
    row={id:native,from:full.from||'',subject:full.subject||'',to:full.to||'',internalDate:Date.parse(full.date)||0,labelIds:Array.isArray(full.labelIds)?full.labelIds:['INBOX'],attachmentMetadataVersion:full.attachmentMetadataVersion,hasAttachments:full.hasAttachments,attachments:full.attachments||[],inlineAttachments:full.inlineAttachments||[]};
   }else{
    const id='inbox-'+native,qs=new URLSearchParams({folder:'inbox',uid:native,validity:route.validity});
-   full=await notificationRouteRead('/mail/'+provider+'/message?'+qs,'GET',undefined,u);stop();
+   full=await wait(notificationRouteRead('/mail/'+provider+'/message?'+qs,'GET',undefined,u,controller.signal));stop();
    if(String(full?.uid)!==native)throw Error('notification_message_mismatch');
    row={id,mailboxValidity:route.validity,from:full.from||'',subject:full.subject||'',to:full.to||'',internalDate:Date.parse(full.date)||0,labelIds:['INBOX'],unread:full.unread,read:full.read,attachmentMetadataVersion:full.attachmentMetadataVersion,hasAttachments:full.hasAttachments,attachments:full.attachments||[],inlineAttachments:full.inlineAttachments||[]};
   }
   const verifiedEmpty=route.bodyKind==='empty'&&typeof full.text==='string'&&typeof full.html==='string'&&full.attachmentMetadataVersion===1&&!readableBody(full);
   if(!verifiedEmpty&&!readableBody(full))throw Error('notification_body_waiting');
   // The exact provider grant must still match after fetching the full message.
-  const current=await getBinding();stop();
-  if(!matching(current)){phase='account';throw Error('notification_binding_changed')}
-  if(!await activateBinding(u.uid,provider,bound.email))throw Error('account_changed');stop();
-  const e=epoch,scope=currentScope(),guard=()=>check()&&still(e,scope)&&mailProvider===provider;
+  const current=await wait(getBinding());stop();
+  if(!matching(current)){phase='binding';throw Error('notification_binding_changed')}
+  if(busy&&(!syncRunning||manualBindingView))throw Error('notification_busy');
+  const activation=await wait(activateNotificationBinding(u.uid,provider,bound.email,check));if(!activation)throw Error('account_changed');stop();
+  const e=activation.epoch,scope=activation.scope,guard=()=>check()&&still(e,scope)&&mailProvider===provider;
   if(!guard())return;
   // Merge/persist only the exact verified body; no substitute row and no arbitrary latest mail.
   const existing=messages.find(m=>m.id===row.id&&(provider==='gmail'||m.mailboxValidity===row.mailboxValidity));
@@ -1369,8 +1420,8 @@ async function openPendingNotification(){
   row={...existing,...row,internalDate:existing?.internalDate||row.internalDate};
   messages=mergeRows(messages,[row]);
   detailCache.set(JSON.stringify([scope,row.id]),full);
-  await safeCache(localCache.setBody(scope,row.id,full));if(!guard())return;
-  await safeCache(localCache.setList(scope,messages,next,historyCursor));if(!guard())return;
+  void safeCache(localCache.setBody(scope,row.id,full));
+  if(activation.canPersistList)void safeCache(localCache.setList(scope,messages,next,historyCursor));if(!guard())return;
   filter='inbox';mailMark='';document.querySelectorAll('#nav button[data-route]').forEach(b=>{if(b.dataset.route==='inbox')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   // openMail receives the body already verified; no second network fetch.
   const opened=await openMail(row,'inbox',full,verifiedEmpty);
@@ -1378,25 +1429,30 @@ async function openPendingNotification(){
   else if(pendingNotificationRef===ref)retryNotification(ref);
  }catch(err){
   if(pendingNotificationRef!==ref)return;
-  if(err?.status===401||u&&window.GoldyAccount?.state?.()?.uid!==u.uid||phase==='account'){notificationPanel('account');return}
-  if(err?.status===400){notificationPanel('invalid');return}
+  if(err?.status===401||u&&window.GoldyAccount?.state?.()?.uid!==u.uid){pauseNotification('account');return}
+  if(phase==='binding'){pauseNotification('binding');return}
+  if(err?.status===400){pauseNotification('invalid');return}
   // 404 can mean a delayed route/body, a different account, or a moved message.
   // Never clear it or open a guessed message. Stop automatic attempts after the bounded window.
-  retryNotification(ref,phase)
+  retryNotification(ref,!routeResolved&&err?.status===404?'missing':phase)
  }finally{
-  notificationOpening=false;
-  if(pendingNotificationRef&&pendingNotificationRef!==ref)void openPendingNotification()
+  if(notificationRunAbort===controller)notificationRunAbort=null;notificationOpening=false;
+  if(pendingNotificationRef&&pendingNotificationRef!==ref)void openPendingNotification();
+  else if(!pendingNotificationRef&&detailActive?.id)void syncMailbox()
  }
 }
 if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',event=>{const p=event.data;let src;try{src=new URL(event.source?.scriptURL||'')}catch{return}if(src.origin!==location.origin||src.pathname!=='/mail/mail-offline.js'||p?.type!=='goldy-notification-open'||p.protocol!=='goldy-notify-v1'||p.app!=='mail'||!validNotifyRef(p.ref))return;if(queueNotificationRef(p.ref))event.ports?.[0]?.postMessage({ok:true})})}
-window.addEventListener('goldy:account-settled',()=>resumePendingNotification(true));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumePendingNotification(true);else if(pendingNotificationRef){clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationNextRetry=0}});
-window.addEventListener('online',()=>resumePendingNotification(true));
-window.addEventListener('offline',()=>{if(pendingNotificationRef)notificationPanel('offline')});
+let previousNotificationUid=window.GoldyAccount?.state?.()?.uid||'';
+function notificationAccountChanged(){const uid=window.GoldyAccount?.state?.()?.uid||'',changed=uid!==previousNotificationUid;previousNotificationUid=uid;if(pendingNotificationRef&&notificationPaused&&changed&&['account','binding','missing'].includes(notificationFeedback))resumePendingNotification(true);else resumePendingNotification(false)}
+window.addEventListener('goldy:account-state',notificationAccountChanged);
+window.addEventListener('goldy:account-settled',notificationAccountChanged);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumePendingNotification(false);else if(pendingNotificationRef){clearTimeout(notificationRetryTimer);notificationRetryTimer=0;notificationNextRetry=0}});
+window.addEventListener('online',()=>{if(notificationFeedback==='offline'||!notificationPaused)resumePendingNotification(true)});
+window.addEventListener('offline',()=>{if(pendingNotificationRef&&!notificationPaused)notificationPanel('offline')});
 {
  const done=readNotificationStorage(notificationDoneStorage);if(validNotifyRef(done?.ref)&&Number.isFinite(done?.at)){lastNotificationRef=done.ref;notificationDoneAt=done.at}
  const saved=readNotificationStorage(notificationStorage),urlRef=new URLSearchParams(location.search).get('notification');
- if(validNotifyRef(saved?.ref)&&(!validNotifyRef(urlRef)||urlRef===saved.ref)){pendingNotificationRef=saved.ref;pendingNotificationOwner=typeof saved.owner==='string'?saved.owner:'';notificationPanel(navigator.onLine===false?'offline':'loading');void openPendingNotification()}
+ if(validNotifyRef(saved?.ref)&&(!validNotifyRef(urlRef)||urlRef===saved.ref)){pendingNotificationRef=saved.ref;pendingNotificationOwner=typeof saved.owner==='string'?saved.owner:'';notificationPaused=saved.paused===true;notificationPanel(notificationPaused?saved.feedback:navigator.onLine===false?'offline':'loading');void openPendingNotification()}
  else if(validNotifyRef(urlRef))queueNotificationRef(urlRef);
 }
 
