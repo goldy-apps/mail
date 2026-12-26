@@ -1143,11 +1143,11 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
   display: flex !important;
 }
 #mailDetail.gmd-shell.has-folder-bar-open .gmd-scroll-area {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 108px) !important;
+  padding-top: 4px !important;
 }
 #mailDetail.gmd-shell .gmd-scroll-area,
 #mailDetail.gmd-shell:not(.has-folder-bar-open) .gmd-scroll-area {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 108px) !important;
+  padding-top: 4px !important;
 }
 #mailDetail.gmd-shell .gmd-folder-toggle-btn.is-open {
   border-color: var(--gmd-primary, #89672e) !important;
@@ -1233,12 +1233,25 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
  #mailDetail.gmd-shell .mail-detail-html table[data-mail-spacer-layout] > colgroup > col:is(:first-child,:last-child){width:5%}
  #mailDetail.gmd-shell .mail-detail-html td[data-mail-spacer]{width:5%!important;padding-inline:0!important}
 }
+@media screen and (max-width:780px){
+ /* Only sanitizer-identified presentation steps: leave real data tables and
+    three-column spacer layouts on their established responsive paths. */
+ #mailDetail.gmd-shell .mail-detail-html table[data-mail-marker-layout] > colgroup > col:first-child{width:18%}
+ #mailDetail.gmd-shell .mail-detail-html table[data-mail-marker-layout] > :is(tbody,thead,tfoot) > tr > td[data-mail-marker]{width:18%!important;padding-inline:min(4px,1vw)!important}
+ #mailDetail.gmd-shell .mail-detail-html td[data-mail-marker] img{max-width:100%!important;height:auto!important}
+}
+#mailDetail.gmd-shell.is-loading .gmd-scroll-area{--gmd-detail-top:calc(env(safe-area-inset-top,0px) + 52px)}
 /* Prevent reading under the existing fixed utility dock, not just at scroll
    end. The JS tracks the real dock top; CSS is a safe first-paint fallback. */
 @media screen{
  #mailDetail.gmd-shell .gmd-scroll-area{
+  /* Clip the scrollport itself at both docks. Padding alone lets scrolled
+     message content paint underneath the transparent fixed toolbar. */
+  top:var(--gmd-detail-top,calc(env(safe-area-inset-top,0px) + 108px))!important;
   bottom:var(--gmd-detail-bottom,calc(var(--goldy-nav-space,56px) + 56px))!important;
-  padding-bottom:12px!important;scroll-padding-bottom:12px
+  padding-top:4px!important;scroll-padding-top:4px;
+  padding-bottom:12px!important;scroll-padding-bottom:12px;
+  overscroll-behavior-y:contain
  }
 }
 

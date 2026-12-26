@@ -120,6 +120,7 @@
     if(/^(?:[0-9]{1,4}(?:px)?|[0-9]{1,3}%)$/.test(rawWidth)&&parseInt(rawWidth,10)<=(rawWidth.endsWith('%')?100:4096))out.style.width=rawWidth.endsWith('%')||rawWidth.endsWith('px')?rawWidth:rawWidth+'px';
    }
    if(n.tagName==='TABLE'){
+    if((n.getAttribute('role')||'').toLowerCase()==='presentation')out.dataset.mailPresentation='1';
     for(const name of ['border','cellpadding','cellspacing']){const v=n.getAttribute(name);if(v&&/^(0|[1-9][0-9]?)$/.test(v)&&Number(v)<=32)out.setAttribute(name,v)}
    }
    if(n.tagName==='FONT'){const fc=n.getAttribute('color');if(fc&&/^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgb\([^)]+\))$/i.test(fc.trim()))out.style.color=fc.trim();}
@@ -147,6 +148,27 @@
    for(const [left,center,right] of shapes){left.dataset.mailSpacer='1';right.dataset.mailSpacer='1';center.dataset.mailPrimary='1'}
    // Sanitizer-created hint only, not copied untrusted class/data attrs.
    const cols=node('colgroup');for(let i=0;i<3;i++)cols.append(node('col'));table.prepend(cols);
+  }
+
+  // Compact two-column instructional lists (numbers or small pictograms).
+  // Never infer a marker from a header, bordered data grid, spans, or a
+  // multiple-column layout. Require presentation semantics, an explicit
+  // compact sender width, or a repeated numbered explanatory step pattern.
+  const numberMarker=c=>/^(?:[0-9０-９]{1,2}[.．、)）]?|[①-⑳❶-❿])$/u.test(c.textContent.trim())&&!c.querySelector('a,img,hr,pre');
+  const narrowWidth=c=>{const w=c.style.width||c.style.maxWidth;return /^(?:[0-9]+(?:\.[0-9]+)?px)$/.test(w)?parseFloat(w)<=96:/^[0-9]+(?:\.[0-9]+)?%$/.test(w)&&parseFloat(w)<=25};
+  const imageMarker=c=>!c.textContent.trim()&&c.querySelectorAll('img').length===1&&!c.querySelector('a,table,hr,pre')&&narrowWidth(c);
+  const narrative=c=>c.textContent.trim().length>=24;
+  for(const table of safe.querySelectorAll('table')){
+   if(table.dataset.mailSpacerLayout||visibleBorder(table)||table.querySelector('th')||table.tHead||table.tFoot)continue;
+   const rows=[...table.rows];
+   if(!rows.length||rows.length>32)continue;
+   const shapes=rows.map(r=>[...r.cells]);
+   if(!shapes.every(cs=>cs.length===2&&cs.every(c=>c.tagName==='TD'&&c.colSpan===1&&c.rowSpan===1&&!visibleBorder(c))&&(numberMarker(cs[0])||imageMarker(cs[0]))&&narrative(cs[1])))continue;
+   const repeated=shapes.length>1&&shapes.every(cs=>numberMarker(cs[0]))&&new Set(shapes.map(cs=>cs[0].textContent.trim())).size===shapes.length;
+   if(!table.dataset.mailPresentation&&!repeated&&!shapes.every(cs=>narrowWidth(cs[0])))continue;
+   table.dataset.mailMarkerLayout='1';
+   for(const [marker] of shapes)marker.dataset.mailMarker='1';
+   const cols=node('colgroup');cols.append(node('col'),node('col'));table.prepend(cols);
   }
   if(!safe.textContent.trim()&&!safe.querySelector('img,[data-mail-remote-image]')&&full.text)return linkText(node('pre','mail-detail-text'),full.text);
   return safe;

@@ -85,6 +85,7 @@
 
   let bodyScale = 1;
   let stopDetailLayout = () => {};
+  const detailScrollState = new WeakMap();
   let editMode = false;
   let toastTimer = null;
   let activeFolderId = 'all';
@@ -360,7 +361,7 @@
     bodyScale = 1;
     document.body.classList.remove('gmd-active');
     const area = document.getElementById('mailDetail');
-    if (area) area.classList.remove('gmd-shell', 'is-editing');
+    if (area) { area.classList.remove('gmd-shell', 'is-editing', 'is-loading'); detailScrollState.delete(area); }
   }
 
   function renderFolderBar(bar, opts) {
@@ -419,7 +420,7 @@
 
   function showLoading(area, msg, opts) {
     stopDetailLayout();
-    area.className = 'gmd-shell';
+    area.className = 'gmd-shell is-loading';
     const zh = !opts || opts.lang !== 'en';
     const top = el('div', undefined, 'gmd-top-bar');
     const backBtn = el('button', '‹', 'gmd-icon-btn');
@@ -458,7 +459,16 @@
       else activeFolderId = 'all';
     }
 
+    // Keep the offset only when the same identified message is re-rendered
+    // (including a fresh body replacing the loading state). A different
+    // message, account, or closed reader always starts at the top.
+    const scrollKey = pScope && m.id != null ? JSON.stringify([pScope,m.id]) : null;
+    const oldScroll = area.querySelector('.gmd-scroll-area');
+    const sameMessage = scrollKey && detailScrollState.get(area) === scrollKey;
+    const previousScroll = sameMessage && oldScroll ? oldScroll.scrollTop : 0;
+    detailScrollState.set(area,scrollKey);
     document.body.classList.add('gmd-active');
+    area.classList.remove('is-loading');
     area.classList.add('gmd-shell');
     area.classList.toggle('is-editing', editMode);
     area.replaceChildren();
@@ -1538,17 +1548,23 @@
     const fitDetail=()=>{
       if(!area.isConnected||!utilBar.isConnected)return;
       const bounds=area.getBoundingClientRect(),dock=utilBar.getBoundingClientRect();
+      const visibleBox=bar=>bar.getBoundingClientRect();
+      const topDock=visibleBox(topBar),folderDock=visibleBox(folderBar);
+      const headerBottom=Math.max(topDock.height>0?topDock.bottom:bounds.top,folderDock.height>0?folderDock.bottom:bounds.top);
       const navTop=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect().top:bounds.bottom;
-      const top=Math.min(dock.height>0?dock.top:bounds.bottom,navTop);
-      scrollArea.style.setProperty('--gmd-detail-bottom',Math.max(0,Math.ceil(bounds.bottom-top))+'px');
+      const footerTop=Math.min(dock.height>0?dock.top:bounds.bottom,navTop);
+      const setInset=(name,value)=>{const px=Math.max(0,Math.ceil(value))+'px';if(scrollArea.style.getPropertyValue(name)!==px)scrollArea.style.setProperty(name,px)};
+      setInset('--gmd-detail-top',headerBottom-bounds.top);
+      setInset('--gmd-detail-bottom',bounds.bottom-footerTop);
     };
     const detailObserver=root.ResizeObserver?new root.ResizeObserver(fitDetail):null;
-    detailObserver?.observe(area);detailObserver?.observe(utilBar);if(nav)detailObserver?.observe(nav);
+    for(const bar of [area,topBar,folderBar,utilBar,nav])if(bar&&detailObserver){try{detailObserver.observe(bar,{box:"border-box"})}catch{detailObserver.observe(bar)}}
     root.addEventListener('resize',fitDetail);root.visualViewport?.addEventListener('resize',fitDetail);
     fitDetail();
     stopDetailLayout=()=>{detailObserver?.disconnect();root.removeEventListener('resize',fitDetail);root.visualViewport?.removeEventListener('resize',fitDetail);stopDetailLayout=()=>{}};
     updateSwipeStatus();
     applyZoom(bodyScale);
+    if(previousScroll>0)scrollArea.scrollTop=previousScroll;
     syncDetailContrast();
 
     // Translation is initiated only by an explicit action on this message.
