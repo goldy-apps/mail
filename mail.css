@@ -2221,3 +2221,10 @@ html body #mailDetail.gmd-shell .gmd-lang-capsule:is([data-lang=zh]) span.gmd-l-
 .mail-profile-tools{padding:12px 0}
 .mail-profile-card{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--gmd-bg-card,var(--paper));color:var(--gmd-text,var(--ink));border:1px solid var(--gmd-border-soft,var(--line))}
 .mail-profile-card small{color:var(--gmd-text-muted,var(--muted));overflow-wrap:anywhere}
+
+/* Approved 2130 account surfaces: mail upper entry always opens angel overview. */
+.mail-angel-overview{max-width:520px;margin:0 auto;color:var(--gmd-text,var(--ink));min-width:0}.mail-angel-title{margin:0 0 8px;padding:0 8px;font-size:18px}.mail-angel-frame-wrap{background:var(--mail-angel-scene,url('/memory/angel-home/assets/v39-scene-forest-stairs.webp')) center/cover;border-radius:18px;overflow:hidden;min-height:260px}.mail-angel-frame-wrap iframe{display:block;width:100%;height:460px;min-height:260px;border:0;background:transparent}.mail-angel-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}.mail-angel-actions button{min-height:44px;max-width:100%;background:var(--gmd-bg-card,var(--goldy-light,#fbefdb));color:var(--gmd-text,var(--ink));border:1px solid var(--gmd-border,#bba178);border-radius:14px}
+
+@media(max-width:360px){body:has(#mail-compact-preferences:not([hidden]),#mailProfilePage:not([hidden])) #nav button span{font-size:10px!important;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
+
+.mail-angel-frame-wrap{position:relative}.mail-angel-original{position:absolute;inset:12px 0 auto;margin:auto;width:100%;height:min(365px,90%);object-fit:contain;object-position:center;pointer-events:none}.mail-angel-frame-wrap:not(.mail-angel-ready) iframe{opacity:0;pointer-events:none}.mail-angel-frame-wrap.mail-angel-ready .mail-angel-original{display:none}
