@@ -15,7 +15,7 @@ function removeNotice(){
  }
 }
 function afterRender(v){set(v);removeNotice()}
-window.GoldyOnboardingAdapter={set,restore:set,afterRender,openSettings(){window.GoldyOnboarding?.openTheme()}};
+window.GoldyOnboardingAdapter={set,restore:set,afterRender,openSettings(){if(window.GoldyMail?.settings)window.GoldyMail.settings();else window.GoldyOnboarding?.openTheme()}};
 if(location.origin!=='https://goldy-apps.github.io')return;
 document.addEventListener('goldy:chrome-ready',()=>{
  const panel=document.getElementById('goldy-coachmark');if(!panel)return;

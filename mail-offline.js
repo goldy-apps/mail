@@ -20,7 +20,7 @@ const AUTH_STATIC=[
 ];
 const DEVICE_CORE='/common-code/notifications/releases/20261225-1924/goldy-notification-device.mjs';
 const GEM_CORE=['/mail/mail-gem.html',...['gem.css','mail-gem.css','gem-composer.js','gem.js','mail-host.js'].map(p=>'/mail/mail-gem/'+p+'?v='+encodeURIComponent(RELEASE))];
-const CORE=['/mail/',...GEM_CORE,DEVICE_CORE,...VOICE_CORE,SHARED_LOADER,...AUTH_STATIC,...['mail.css','mail-detail-ui.css','mail-reading.js','mail-extras.js','mail-detail-ui.js','mail-cache.js','mail-unified.js','mail-ai.js','mail-drive-cache.js','mail.js','shared-adapter.js','mail-notification-adapter.mjs'].map(p=>'/mail/'+p+'?v='+encodeURIComponent(RELEASE))];
+const CORE=['/mail/',...GEM_CORE,DEVICE_CORE,...VOICE_CORE,SHARED_LOADER,...AUTH_STATIC,...['mail-compact-preferences.js','mail-angel-original.webp','mail.css','mail-detail-ui.css','mail-reading.js','mail-extras.js','mail-detail-ui.js','mail-cache.js','mail-unified.js','mail-ai.js','mail-drive-cache.js','mail.js','shared-adapter.js','mail-notification-adapter.mjs'].map(p=>'/mail/'+p+'?v='+encodeURIComponent(RELEASE))];
 async function sharedManifest(cache){
  // Cache a manifest only after its exact revision dependencies are available.
  // This keeps the existing authenticated account bootstrap available offline.
