@@ -1260,3 +1260,32 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
 
 /* Honor the sender's explicit centered table after preserving its smaller width. */
 #mailDetail.gmd-shell .mail-detail-html table[data-mail-align-center]{margin-inline:auto}
+/* GA-DIALOG-POSITION opt-in, scope: existing mail-reader sheets and long editors only. */
+:is(#mailDetail.gmd-shell .gmd-modal-mask,#goldySharedPaletteMask).gmd-raised-small{
+  --gmd-small-safe-start:calc(var(--gmd-small-start,0px) + env(safe-area-inset-top,0px) + 12px);
+  --gmd-small-room:max(0px,calc(var(--gmd-small-space,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));
+  padding:0!important;box-sizing:border-box;
+}
+:is(#mailDetail.gmd-shell .gmd-modal-mask,#goldySharedPaletteMask).gmd-raised-small > .gmd-sheet{
+  position:absolute!important;left:50%!important;right:auto!important;bottom:auto!important;
+  top:calc(var(--gmd-small-safe-start) + var(--gmd-small-room)*.34)!important;
+  transform:translate(-50%,-34%)!important;
+  width:min(calc(100% - 20px),520px)!important;max-width:none!important;
+  max-height:min(640px,var(--gmd-small-room))!important;min-height:0!important;
+  padding:16px!important;box-sizing:border-box!important;border-radius:20px!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+}
+:is(#mailDetail.gmd-shell .gmd-modal-mask,#goldySharedPaletteMask).gmd-raised-small .gmd-sheet-head{
+  position:sticky;top:0;background:inherit;z-index:2;flex-shrink:0;
+}
+:is(#mailDetail.gmd-shell .gmd-modal-mask,#goldySharedPaletteMask).gmd-raised-small > .gmd-sheet > *{
+  flex-shrink:0;
+}
+/* Longer palette/utility settings keep their full-width centered editor geometry,
+   but cannot extend below the visible viewport/nav. Their contents remain scrollable. */
+#mailDetail.gmd-shell .gmd-modal-mask.gmd-raised-long > .gmd-sheet{
+  top:calc(var(--gmd-small-safe-start) + var(--gmd-small-room)*.5)!important;
+  transform:translate(-50%,-50%)!important;
+  width:calc(100% - 20px)!important;max-width:780px!important;
+  max-height:min(78dvh,var(--gmd-small-room))!important;
+}

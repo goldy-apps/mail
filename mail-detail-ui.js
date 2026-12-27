@@ -362,7 +362,76 @@
     return n;
   }
 
+  // Viewport-safe app-owned mail reader sheets. Keep existing actions and semantics.
+  function raiseSmallMailSheet(mask, sheet, close, trigger, longEditor=false) {
+    const active = trigger?.isConnected ? trigger : document.activeElement;
+    const previous = new Map();
+    let released = false;
+    mask.classList.add('gmd-raised-small');
+    mask.classList.toggle('gmd-raised-long',longEditor);
+    const title = sheet.querySelector('.gmd-sheet-head > span');
+    const first = sheet.querySelector('.gmd-sheet-head button');
+    if (title) { title.id = 'gmd-small-sheet-title'; sheet.setAttribute('aria-labelledby',title.id); }
+    sheet.setAttribute('role','dialog');
+    sheet.setAttribute('aria-modal','true');
+    const block = () => {
+      for (let n=mask;n?.parentElement && n!==document.body;n=n.parentElement) {
+        for (const sibling of n.parentElement.children) {
+          if (sibling===n || !(sibling instanceof HTMLElement) || /^(SCRIPT|STYLE|LINK)$/.test(sibling.tagName)) continue;
+          if (!previous.has(sibling)) previous.set(sibling,sibling.inert);
+          sibling.inert = true;
+        }
+      }
+    };
+    const fit = () => {
+      if (!mask.isConnected || released) return;
+      const r=mask.getBoundingClientRect(),v=root.visualViewport;
+      const vt=v?.offsetTop||0,vb=vt+(v?.height||root.innerHeight);
+      const start=Math.max(r.top,vt);
+      let end=Math.min(r.bottom,vb);
+      const nav=document.querySelector('[data-goldy-main-nav],#nav');
+      if(nav && getComputedStyle(nav).display!=='none' && getComputedStyle(nav).visibility!=='hidden'){
+        const nr=nav.getBoundingClientRect();
+        if(nr.height && nr.top>=start && nr.top<end && nr.bottom>=end-1) end=nr.top;
+      }
+      mask.style.setProperty('--gmd-small-start',Math.max(0,start-r.top)+'px');
+      mask.style.setProperty('--gmd-small-space',Math.max(0,end-start)+'px');
+    };
+    const key = e => {
+      if (e.key==='Escape') {e.preventDefault();e.stopPropagation();close();return;}
+      if (e.key!=='Tab') return;
+      const controls=[...sheet.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]')&&getComputedStyle(n).visibility!=='hidden');
+      if (!controls.length) {e.preventDefault();return;}
+      const inSheet=controls.includes(document.activeElement),start=controls[0],end=controls.at(-1);
+      if(e.shiftKey && (!inSheet || document.activeElement===start)){e.preventDefault();end.focus();}
+      else if(!e.shiftKey && (!inSheet || document.activeElement===end)){e.preventDefault();start.focus();}
+    };
+    const focus = e => {if(!released&&mask.isConnected&&!sheet.contains(e.target))first?.focus({preventScroll:true});};
+    const release = (restore=true) => {
+      if(released)return;
+      released=true;observer.disconnect();
+      root.removeEventListener('resize',fit);
+      root.visualViewport?.removeEventListener('resize',fit);
+      root.visualViewport?.removeEventListener('scroll',fit);
+      mask.removeEventListener('keydown',key);document.removeEventListener('focusin',focus);
+      mask.classList.remove('gmd-raised-small','gmd-raised-long');
+      sheet.removeAttribute('role');sheet.removeAttribute('aria-modal');sheet.removeAttribute('aria-labelledby');
+      if(title?.id==='gmd-small-sheet-title')title.removeAttribute('id');
+      for(const [n,was] of previous)n.inert=was;
+      if(restore&&active?.isConnected&&!active.closest('[inert]'))active.focus?.({preventScroll:true});
+    };
+    const observer=new MutationObserver(()=>{if(!mask.isConnected||mask.classList.contains('is-hidden')||mask.closest('[hidden]'))release(false);else block()});
+    observer.observe(document.body,{childList:true,subtree:true});
+    block();fit();root.addEventListener('resize',fit);
+    root.visualViewport?.addEventListener('resize',fit);
+    root.visualViewport?.addEventListener('scroll',fit);
+    mask.addEventListener('keydown',key);document.addEventListener('focusin',focus);
+    first?.focus({preventScroll:true});
+    return release;
+  }
+
   function clear() {
+    document.querySelector('#mailDetail .gmd-raised-small')?.goldyClose?.(false);
     stopDetailLayout();
     try { root.GoldyMailVoice?.stop?.(); } catch {}
     editMode = false;
@@ -447,6 +516,7 @@
   }
 
   function render(area, ctx) {
+    area.querySelector('.gmd-raised-small')?.goldyClose?.(false);
     stopDetailLayout();
     const {
       m, full, bodies, bodyNode, contentText, profile, lang,
@@ -507,13 +577,19 @@
     const modalMask = el('div', undefined, 'gmd-modal-mask is-hidden');
     const sheet = el('div', undefined, 'gmd-sheet');
     modalMask.append(sheet);
+    let releaseSheet=null, actionTrigger=null;
+    modalMask.goldyClose=closeSheet;
     modalMask.addEventListener('click', e => { if (e.target === modalMask) closeSheet(); });
-    function closeSheet() { modalMask.classList.add('is-hidden'); }
+    function closeSheet(restoreFocus=true) { modalMask.classList.add('is-hidden'); releaseSheet?.(restoreFocus!==false);releaseSheet=null; }
     function openSheet(title, html, onMount) {
+      if(document.getElementById('goldySharedPaletteMask'))return;
+      releaseSheet?.(false);releaseSheet=null;
+      const trigger=actionTrigger||document.activeElement;
       sheet.innerHTML = `<div class="gmd-sheet-head"><span>${esc(title)}</span><button type="button" class="gmd-sheet-close" id="gmd-sheet-close">${L('关闭', 'Close')}</button></div>${html}`;
       modalMask.classList.remove('is-hidden');
       sheet.querySelector('#gmd-sheet-close').onclick = closeSheet;
       if (onMount) onMount(sheet);
+      releaseSheet=raiseSmallMailSheet(modalMask,sheet,closeSheet,trigger,!!sheet.querySelector('.gmd-style-tabs,#gmd-util-lib'));
     }
 
     // Edit mode bar (iOS long-press jiggle)
@@ -1131,7 +1207,8 @@
           promoteUtil(u.id);
           renderUtils();
           utilMid.scrollLeft = 0;
-          handleUtilAction(u.id, label);
+          actionTrigger=[...area.querySelectorAll('.gmd-strip-card[data-sort-id]')].find(n=>n.dataset.sortId===u.id);
+          try{handleUtilAction(u.id,label);}finally{actionTrigger=null;}
         });
         utilMid.append(card);
       }
@@ -1159,7 +1236,7 @@
           s.querySelector('#gmd-confirm-del').onclick = () => {
             const labels = Array.isArray(m.labelIds) ? m.labelIds : (m.labelIds = []);
             if (!labels.includes('TRASH')) labels.push('TRASH');
-            closeSheet();
+            closeSheet(false);
             closeDetail();
           };
         }
@@ -1614,9 +1691,10 @@
     bar.append(backBtn, langCap, speakBtn, folderBtn, shareBtn, themeBtn, replyBtn, composeBtn, fwdBtn);
   }
 
-  function openSharedPaletteSheet(zh) {
+  function openSharedPaletteSheet(zh, trigger = document.activeElement) {
+    if(document.querySelector('#mailDetail .gmd-modal-mask:not(.is-hidden)'))return;
     const existing = document.getElementById('goldySharedPaletteMask');
-    if (existing) existing.remove();
+    if (existing) { if (existing.goldyClose) existing.goldyClose(false); else existing.remove(); }
     const mask = el('div', undefined, 'gmd-modal-mask');
     mask.id = 'goldySharedPaletteMask';
     mask.style.cssText = 'position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,0.36);display:flex;align-items:flex-end;justify-content:center;';
@@ -1627,7 +1705,10 @@
     const closeB = el('button', zh ? '关闭' : 'Close');
     closeB.type = 'button';
     closeB.style.cssText = 'border:1px solid var(--gmd-border-soft,#d7c7a4);background:var(--gmd-card-bg,#fff);color:var(--gmd-btn-text,#1f1910);border-radius:8px;padding:4px 10px;';
-    closeB.onclick = () => mask.remove();
+    let release = null;
+    const close = (restore=true) => {release?.(restore!==false);mask.remove();};
+    mask.goldyClose=close;
+    closeB.onclick = () => close();
     head.append(el('span', zh ? '色板设置' : 'Palette'), closeB);
     const grid = el('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;';
@@ -1641,14 +1722,15 @@
       card.onclick = () => {
         applyPalette(p.primary, p.secondary, p.grad2);
         syncTheme();
-        mask.remove();
+        close();
       };
       grid.append(card);
     }
     sheet.append(head, grid);
     mask.append(sheet);
-    mask.onclick = e => { if (e.target === mask) mask.remove(); };
+    mask.onclick = e => { if (e.target === mask) close(); };
     document.body.append(mask);
+    release=raiseSmallMailSheet(mask,sheet,close,trigger);
   }
 
   function renderUtilBar(bar, opts = {}) {
