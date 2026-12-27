@@ -51,6 +51,19 @@
   }
   walk(full?.payload,0);return {html,text:cleanText(text),inlineImages:Array.isArray(full?.inlineImages)?full.inlineImages:[]};
  }
+ // A sender's absolute line-height is unsafe after mobile font changes: for
+ // example a 10px inherited line box around 30px text stacks successive lines.
+ // Keep safe explicit spacing as a length (unitless becomes em), never as a
+ // raw line-height declaration. The reader CSS enforces a per-element floor.
+ function safeLeading(value){
+  const v=String(value||'').replace(/\s*!important\s*$/i,'').trim().toLowerCase();
+  if(v==='normal'||v==='initial')return '1.4em';
+  if(v==='inherit'||v==='unset')return null;
+  const m=v.match(/^(\d{1,4}(?:\.\d{1,4})?|\.\d{1,4})(px|pt|pc|em|rem|%)?$/);
+  if(!m)return null;
+  const n=Number(m[1]),unit=m[2]||'em',cap=unit==='%'?800:unit==='px'?240:unit==='pt'?180:unit==='pc'?15:8;
+  return Number.isFinite(n)?Math.min(n,cap)+unit:null;
+ }
  // Build safe DOM by copying nodes, never insert the original HTML into the live document.
  function renderBody(full,content,lang='zh'){
   const zh=lang==='zh',tr=(a,b)=>zh?a:b;
@@ -98,16 +111,18 @@
    const rawStyle=n.getAttribute('style')||'';
    if(rawStyle){
     const safeProps=new Set(['color','background','background-color','font-weight','font-style','text-decoration','text-align','font-size','line-height','padding','padding-top','padding-right','padding-bottom','padding-left','margin','margin-top','margin-right','margin-bottom','margin-left','border','border-top','border-bottom','border-left','border-right','border-radius','border-collapse','vertical-align','width','max-width']);
-    const kept=[];
+    const kept=[];let senderLeading=null;
     for(const decl of rawStyle.split(';')){
      const idx=decl.indexOf(':');if(idx<=0)continue;
      const prop=decl.slice(0,idx).trim().toLowerCase();
      const val=decl.slice(idx+1).trim();
      if(!safeProps.has(prop))continue;
      if(/url\(|expression|javascript:|@import|behavior:/i.test(val))continue;
+     if(prop==='line-height'){senderLeading=safeLeading(val);continue}
      kept.push(prop+':'+val);
     }
     if(kept.length)out.setAttribute('style',kept.join(';'));
+    if(senderLeading)out.style.setProperty('--gmd-mail-sender-leading',senderLeading);
    }
    // Preserve only bounded native table formatting. No sender classes, CSS
    // selectors, events, scripts or resource loading are introduced.
@@ -143,6 +158,12 @@
   for(const table of safe.querySelectorAll('table')){
    const rows=[...table.rows];if(!rows.length||rows.length>32||visibleBorder(table))continue;
    const shapes=rows.map(r=>[...r.cells]);
+   // Role-free one-column wrappers are common in legacy mail. Only a
+   // borderless all-TD layout containing block content qualifies; a header,
+   // span or data grid remains on the original data-table path.
+   if(!table.tHead&&!table.tFoot&&!table.querySelector('th')&&
+      shapes.every(cs=>cs.length===1&&cs[0].tagName==='TD'&&cs[0].colSpan===1&&cs[0].rowSpan===1&&!visibleBorder(cs[0]))&&
+      shapes.some(cs=>cs[0].querySelector('table,div,p,h1,h2,h3,img')))table.dataset.mailSingleLayout='1';
    if(!shapes.every(cs=>cs.length===3&&cs.every(c=>c.tagName==='TD'&&c.colSpan===1&&c.rowSpan===1&&!visibleBorder(c))&&emptyCell(cs[0])&&emptyCell(cs[2])&&!emptyCell(cs[1])&&cs[1].querySelector('table,div,p,h1,h2,h3,img')))continue;
    table.dataset.mailSpacerLayout='1';
    for(const [left,center,right] of shapes){left.dataset.mailSpacer='1';right.dataset.mailSpacer='1';center.dataset.mailPrimary='1'}

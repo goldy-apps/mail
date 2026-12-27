@@ -1289,3 +1289,24 @@ html body.mail-reading.gmd-active > #nav[data-goldy-main-nav]:not([hidden]) {
   width:calc(100% - 20px)!important;max-width:780px!important;
   max-height:min(78dvh,var(--gmd-small-room))!important;
 }
+
+/* 20261228-0755: sanitized original message body only. Mobile WebKit may
+   otherwise inflate nested sender fonts independently of an absolute
+   line-height. Recalculate the floor from each element's own font size,
+   while keeping legitimate larger sender spacing via sanitizer-owned values.
+   Reader app chrome, plain-text and translated bodies are not changed. */
+#mailDetail .mail-detail-html,
+#mailDetail .mail-detail-html :is(div,p,span,font,b,strong,i,em,u,s,strike,small,sub,sup,center,ul,ol,li,blockquote,h1,h2,h3,h4,h5,h6,table,thead,tbody,tfoot,tr,td,th,pre,code,a):not(.gmd-body-inline-avatar) {
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  line-height:1.4!important;
+  line-height:max(1.4em,var(--gmd-mail-sender-leading,1.4em))!important;
+}
+/* A fixed inline 640px email wrapper can defeat max-width in WebKit table
+   layout and expose only a sliver of the body. Restrict only sender-marked
+   presentation tables and the sanitizer's verified layouts, not data grids. */
+@media screen and (max-width:780px){
+  #mailDetail.gmd-shell .mail-detail-html table:is([data-mail-presentation],[data-mail-spacer-layout],[data-mail-single-layout],[data-mail-marker-layout]){
+    width:100%!important; min-width:0!important; max-width:100%!important;
+  }
+}
