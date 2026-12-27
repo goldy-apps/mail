@@ -144,7 +144,7 @@ window.GoldyMailGemHost=Object.freeze({
  voiceAccount(frame){const ctx=session,u=user();if(!valid(frame)||!ctx?.account||!u?.emailVerified)return null;return {uid:u.uid,emailVerified:true,getIdToken:async()=>{guard(ctx);const token=await u.getIdToken();guard(ctx);return token}}},
  composerFocus(){syncViewport()},
  setLanguage(frame,value){return frame===window&&setLanguage(value)},
- openSettings(frame){if(frame!==window||window.GoldyGemInput?.canLeave?.()===false)return false;openDialog();return true},
+ openSettings(frame){if(frame!==window||window.GoldyGemInput?.canLeave?.()===false)return false;location.assign('/mail/index.html?profile=1&from=gem');return true},
  navigate(frame,route){if(frame===window)navigate(route)}
 });
 dialog.querySelector('[data-eg-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',clearSettings);
